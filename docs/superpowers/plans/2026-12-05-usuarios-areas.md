@@ -30,17 +30,17 @@
 **Interfaces:**
 - Produces: columnas `users.first_name`, `users.last_name`, `users.username`; `departments.description`, `departments.display_order`.
 
-- [ ] **Step 1: Escribir prueba de migración fallida.**
+- [x] **Step 1: Escribir prueba de migración fallida.**
   ```ts
   // Sobre BD de prueba aislada: runMigrations() preserva el usuario creado
   // con la migración inicial y expone first_name, last_name, username;
   // departments agrega description y display_order=0.
   expect(rows[0]).toMatchObject({ email: 'legacy@example.invalid', first_name: null });
   ```
-- [ ] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- organization-migration`; debe fallar por columnas ausentes.
-- [ ] **Step 3: Implementar** `OrganizationMigration2026120500002` agregando columnas nullable y `display_order integer NOT NULL DEFAULT 0 CHECK (display_order >= 0)`; índice único `lower(username)` WHERE username IS NOT NULL; registrar migración después de inicial en `createDataSource`. `down` elimina exclusivamente lo agregado.
-- [ ] **Step 4: Ejecutar GREEN** prueba migración y suite API, lint, build; no revertir migraciones de test con otras fixtures en paralelo.
-- [ ] **Step 5: Commit** `feat(database): ampliar perfiles y áreas de ventanilla`.
+- [x] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- organization-migration`; debe fallar por columnas ausentes.
+- [x] **Step 3: Implementar** `OrganizationMigration2026120500002` agregando columnas nullable y `display_order integer NOT NULL DEFAULT 0 CHECK (display_order >= 0)`; índice único `lower(username)` WHERE username IS NOT NULL; registrar migración después de inicial en `createDataSource`. `down` elimina exclusivamente lo agregado.
+- [x] **Step 4: Ejecutar GREEN** prueba migración y suite API, lint, build; no revertir migraciones de test con otras fixtures en paralelo.
+- [x] **Step 5: Commit** `feat(database): ampliar perfiles y áreas de ventanilla`.
 
 ### Task 2: Áreas administrables
 
