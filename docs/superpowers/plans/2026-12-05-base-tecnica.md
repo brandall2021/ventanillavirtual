@@ -129,14 +129,14 @@ const tokenHash = createHash('sha256').update(token).digest('hex');
 **Interfaces:**
 - Produces: `@RequirePermission('departments:read')`, `@RequireDepartmentScope('id')`; `GET /api/v1/departments/:id` recurso real de lectura de nombre/UUID de área, nunca lista transversal para un operador; mapear roles SUPERADMIN, ADMIN_FACE, RESPONSABLE_AREA, OPERADOR; sembrar membresías y área ficticia solo dev.
 
-- [ ] **Step 1: Test rojo rol OPERADOR → 403 en acción `users:write`; RESPONSABLE_AREA de área A → 403 para área B aun con ID conocido.**
+- [x] **Step 1: Test rojo rol OPERADOR → 403 en acción `departments:read`; RESPONSABLE_AREA de área A → 403 para área B aun con ID conocido.** `users:write` no tiene endpoint real en fase 1.
 
 ```ts
 expect((await request(server).get(`/api/v1/departments/${otherDepartmentId}`).set('Cookie', areaCookie)).status).toBe(403);
 ```
 
-- [ ] **Step 2: Ejecutar `npm test -w apps/api -- access` y confirmar 404/200 indebido.**
-- [ ] **Step 3: Matriz central con privilegios mínimos y guard aplicado en backend; consultar memberships activas en BD y rechazar acceso cruzado, incluido payload de `departmentId`; documentar permisos en `docs/architecture/authorization.md`. NO crear usuarios con contraseñas de muestra en semilla de producción.**
+- [x] **Step 2: Ejecutar `npm test -w apps/api -- access` y confirmar 404/200 indebido.**
+- [x] **Step 3: Matriz central con privilegios mínimos y guard aplicado en backend; consultar memberships activas en BD y rechazar acceso cruzado, incluido payload de `departmentId`; documentar permisos en `docs/architecture/authorization.md`. NO crear usuarios con contraseñas de muestra en semilla de producción.**
 
 ```ts
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
@@ -147,7 +147,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
 };
 ```
 
-- [ ] **Step 4: Tests 401/403/200 (permiso y área), build/lint.**
+- [x] **Step 4: Tests 401/403/200 (permiso y área), build/lint.**
 - [ ] **Step 5: Commit `feat(access): centralizar permisos y alcance por área`.**
 
 ### Task 5: Interfaz Angular de ingreso y sesión

@@ -18,7 +18,7 @@ export class AuthController {
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       maxAge: 8 * 60 * 60 * 1000,
-      path: '/api/v1/auth',
+      path: '/api/v1',
     });
     return user;
   }
@@ -37,7 +37,7 @@ export class AuthController {
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
-      path: '/api/v1/auth',
+      path: '/api/v1',
     });
     return { status: 'ok' };
   }
