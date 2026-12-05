@@ -99,13 +99,13 @@
 
 **Interfaces:** `OrganizationService` consume GET/POST/PATCH `/users` y `/departments` con `withCredentials`; GET `/auth/me` devuelve roles. Rutas protegidas `/administracion/usuarios`, `/administracion/areas`.
 
-- [ ] **Step 1: Tests de componente RED:** tabla vacía muestra instrucción, lista renderiza registros reales, botón guardar envía payload validado y muestra error 409; menú solo para admin/SUPERADMIN; usuario sin permiso redirigido y backend sigue protegiendo.
+- [x] **Step 1: Tests de componente RED:** tabla vacía muestra instrucción, lista renderiza registros reales, botón guardar envía payload validado y muestra error 409; menú solo para admin/SUPERADMIN; usuario sin permiso redirigido y backend sigue protegiendo.
   ```ts
   expect(screen.getByText('No hay áreas para mostrar')).toBeTruthy();
   ```
-- [ ] **Step 2: RED** `npm test -w apps/web -- users.component` y equivalente `departments.component`.
-- [ ] **Step 3: Implementar** tablas Material con paginación, búsqueda y formulario reactivo; mensajes de error y loading; áreas para membresía desde API, sin IDs hardcoded; menú gated por roles GET me; navegación coherente y responsive. No pantalla de equipos/categorías falsas.
-- [ ] **Step 4: GREEN** `npm test -w apps/web`, `npm run lint`, `npm run build`; revisar teclado y estados.
+- [x] **Step 2: RED** `npm test -w apps/web -- users.component` y equivalente `departments.component`.
+- [x] **Step 3: Implementar** tablas Material con paginación, búsqueda y formulario reactivo; mensajes de error y loading; áreas para membresía desde API, sin IDs hardcoded; menú gated por roles GET me; navegación coherente y responsive. No pantalla de equipos/categorías falsas.
+- [x] **Step 4: GREEN** `npm test -w apps/web`, `npm run lint`, `npm run build`; revisar teclado y estados.
 - [ ] **Step 5: Commit** `feat(web): administrar usuarios y áreas desde la interfaz`.
 
 ### Task 5: Verificación y documentación de fase 2A

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ShellComponent } from './shell.component';
+import { AuthService } from '../core/auth.service';
 
 describe('panel de sesión', () => {
   it('permite salir revocando la cookie en el servidor', () => {
@@ -23,5 +24,21 @@ describe('panel de sesión', () => {
     expect(req.request.method).toBe('POST');
     req.flush({ status: 'ok' });
     http.verify();
+  });
+
+  it('solo enseña navegación administrativa a roles con permiso', () => {
+    TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const auth = TestBed.inject(AuthService);
+    const fixture = TestBed.createComponent(ShellComponent);
+    auth.currentUser.set({ id: 'a', email: 'operador@example.invalid', roles: ['OPERADOR'] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Administrar usuarios');
+    auth.currentUser.set({ id: 'b', email: 'admin@example.invalid', roles: ['ADMIN_FACE'] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Administrar usuarios');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Administrar áreas');
   });
 });

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
-export interface SessionUser { id: string; email: string }
+export interface SessionUser { id: string; email: string; roles?: ('SUPERADMIN' | 'ADMIN_FACE' | 'RESPONSABLE_AREA' | 'OPERADOR')[] }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

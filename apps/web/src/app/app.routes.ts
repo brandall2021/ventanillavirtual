@@ -1,9 +1,17 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth.guard';
+import { adminGuard } from './core/admin.guard';
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent) },
-  { path: '', canActivate: [authGuard], loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent) },
+  { path: '', canActivate: [authGuard], loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
+    children: [
+      { path: 'administracion/usuarios', canActivate: [adminGuard],
+        loadComponent: () => import('./features/admin/users.component').then((m) => m.UsersComponent) },
+      { path: 'administracion/areas', canActivate: [adminGuard],
+        loadComponent: () => import('./features/admin/departments.component').then((m) => m.DepartmentsComponent) },
+    ],
+  },
   { path: '**', redirectTo: '' },
 ];
