@@ -8,13 +8,15 @@
     "build": "tsc -p tsconfig.build.json",
     "lint": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/apps/api/src/main.js",
-    "migration:run": "tsx src/database/migrate.ts",
-    "migration:revert": "tsx src/database/migrate.ts revert"
+    "migration:run": "node dist/apps/api/src/database/migrate.js",
+    "migration:revert": "node dist/apps/api/src/database/migrate.js revert",
+    "bootstrap:admin": "node dist/apps/api/src/database/bootstrap.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/swagger": "^11.4.8",
     "@node-rs/argon2": "^2.2.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.4",

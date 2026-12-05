@@ -2,8 +2,22 @@
 
 Panel administrativo independiente de Chatwoot para el piloto del Departamento Alumnos.
 
-**Estado:** fase 0 (descubrimiento) y diseño de fase 1. No hay despliegue ni integración autenticada con Chatwoot.
+**Estado:** fase 0 documentada; fase 1 (base técnica) en desarrollo local. **No hay despliegue ni integración autenticada con Chatwoot.** La aplicación todavía no gestiona solicitudes ni usuarios desde la interfaz.
 
 La especificación principal es [Especificación Técnica Ventanilla Virtual FACE-UNT v1.0](https://github.com/brandall2021/opencod/blob/main/Especificacion_Tecnica_Ventanilla_Virtual_FACE_UNT.pdf). Consultar [descubrimiento](docs/architecture/discovery.md) y [diseño de la base técnica](docs/superpowers/specs/2026-12-05-base-tecnica-design.md) antes de desarrollar.
 
 El código de la aplicación, los secretos y la base de datos **no** se comparten con Chatwoot. No usar datos reales de estudiantes para desarrollo.
+
+## Requisitos y ejecución local
+
+Node 20, npm 11, PostgreSQL 16 **exclusivo** y navegador moderno. [Instalación local](docs/deployment/local.md): `npm ci`, `npm run build -w apps/api`, `npm run migration:run -w apps/api`, luego `npm start -w apps/api` y `npm start -w apps/web`. Entorno y secretos en `.env.example` (solo nombres y valores no operativos). Para el primer usuario con rol SUPERADMIN, consultar [bootstrap manual](docs/operations/admin.md). No usar credenciales de muestra ni la base de preinscripciones/Chatwoot.
+
+```sh
+# Contra una base de pruebas vv_test propia, NO contra producción:
+export VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test
+npm test
+npm run lint
+npm run build
+```
+
+Los tests de integración exigen la base aislada `127.0.0.1/vv_test`. Arquitectura: [`docs/architecture/er.md`](docs/architecture/er.md), [autorización](docs/architecture/authorization.md); [rutas API](docs/api/README.md); [rollback](docs/deployment/rollback.md); [plan previo a Dokploy](infra/dokploy/README.md). Las fases 2–7 del PDF se diseñarán e implementarán por separado.

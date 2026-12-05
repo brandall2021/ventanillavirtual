@@ -1,13 +1,18 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { AuthModule } from './auth/auth.module';
 import { DepartmentsController } from './departments/departments.controller';
 import { AccessGuard } from './access/access.guard';
 import { ScopeService } from './access/scope.service';
+import { RequestIdMiddleware } from './config/request-id.middleware';
 
 @Module({
   imports: [AuthModule],
   controllers: [HealthController, DepartmentsController],
-  providers: [AccessGuard, ScopeService],
+  providers: [AccessGuard, ScopeService, RequestIdMiddleware],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestIdMiddleware).forRoutes('*');
+  }
+}

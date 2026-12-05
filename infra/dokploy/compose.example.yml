@@ -1,0 +1,24 @@
+# Ejemplo de forma, NO despliegue: requiere PostgreSQL exclusivo ya provisionado,
+# dominio/TLS aprobados y secretos configurados en Dokploy fuera de Git.
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Definir PostgreSQL exclusivo}
+      APP_ORIGIN: ${APP_ORIGIN:?Definir origen HTTPS aprobado}
+      EXPOSE_DOCS: "false"
+    restart: unless-stopped
+    expose:
+      - "3000"
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+    depends_on:
+      - api
+    restart: unless-stopped
+    expose:
+      - "80"

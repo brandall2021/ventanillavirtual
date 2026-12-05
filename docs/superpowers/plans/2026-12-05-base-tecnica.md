@@ -171,7 +171,7 @@ expect(http.expectOne('/api/v1/auth/login').request.withCredentials).toBe(true);
 - [x] **Step 2: Correr `npm test -w apps/web` y confirmar fallo por componente/ruta ausente.**
 - [x] **Step 3: Construir componentes Angular Material, formularios reactivos y guard funcional con estados carga/error; menú administrativo diferido al no existir todavía rutas reales. Colores institucionales sobrios sin logo inventado; foco/labels/teclado y vista tablet.**
 - [x] **Step 4: Test completo, `npm run build -w apps/web`, `npm run lint -w apps/web`.**
-- [ ] **Step 5: Commit `feat(web): agregar ingreso y panel de sesión`.**
+- [x] **Step 5: Commit `feat(web): agregar ingreso y panel de sesión`.**
 
 ### Task 6: Operación segura, instalabilidad y verificación
 
@@ -183,17 +183,17 @@ expect(http.expectOne('/api/v1/auth/login').request.withCredentials).toBe(true);
 
 **Interfaces:** startup rechaza env faltantes; script `npm run migration:run -w apps/api` separado de inicio; instalación desde cero reproducible; `/health`, `/ready`, OpenAPI de rutas reales.
 
-- [ ] **Step 1: Tests rojos de config sin DB URL/secretos adecuados y readiness sin DB:**
+- [x] **Step 1: Tests rojos de config sin DB URL/secretos adecuados y readiness sin DB:**
 
 ```ts
 expect(() => validateEnv({ NODE_ENV:'production', DATABASE_URL:'' })).toThrow();
 expect((await request(server).get('/ready')).status).toBe(503);
 ```
 
-- [ ] **Step 2: Ejecutar `npm test -w apps/api -- config` y comprobar fallos esperados.**
-- [ ] **Step 3: Config validada con `.env.example` no funcional; Dockerfiles sin secretos y sin migración automática; documentación de instalación PostgreSQL propia, backup/restauración **en entorno de prueba**, rollback aplicativo y migratorio, OpenAPI, ER inicial y permisos. No crear despliegues Dokploy ni credenciales durante esta tarea.**
-- [ ] **Step 4: Ejecutar tests backend/web, lint/build backend/web; correr migración y rollback sobre BD `vv_test` con datos ficticios, y validar `git diff --check` + ausencia de secretos.**
-- [ ] **Step 5: Commit `docs(operations): documentar instalación y despliegue seguro`.**
+- [x] **Step 2: Ejecutar `npm test -w apps/api -- config` y comprobar fallos esperados.**
+- [x] **Step 3: Config validada con `.env.example` no funcional; Dockerfiles sin secretos y sin migración automática; documentación de instalación PostgreSQL propia, backup/restauración **en entorno de prueba**, rollback aplicativo y migratorio, OpenAPI, ER inicial y permisos. No crear despliegues Dokploy ni credenciales durante esta tarea.**
+- [x] **Step 4: Ejecutar tests backend/web, lint/build backend/web; correr migración y rollback sobre BD aislada `vv_ops_verify` sin datos reales (no sobre `vv_test` con fixtures); validar `git diff --check` + ausencia de secretos.**
+- [x] **Step 5: Commit `docs(operations): documentar instalación y despliegue seguro`.**
 
 ## Self-review
 
