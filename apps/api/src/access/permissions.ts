@@ -1,12 +1,12 @@
 import { SetMetadata } from '@nestjs/common';
 
-export type PermissionCode = 'users:read' | 'users:write' | 'departments:read' | 'departments:write' | 'roles:write';
+export type PermissionCode = 'users:read' | 'users:write' | 'departments:read' | 'departments:write' | 'roles:write' | 'teams:read' | 'teams:write' | 'categories:read' | 'categories:write';
 export type RoleCode = 'SUPERADMIN' | 'ADMIN_FACE' | 'RESPONSABLE_AREA' | 'OPERADOR';
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
-  SUPERADMIN: ['users:read', 'users:write', 'departments:read', 'departments:write', 'roles:write'],
-  ADMIN_FACE: ['users:read', 'users:write', 'departments:read', 'departments:write'],
-  RESPONSABLE_AREA: ['departments:read'],
+  SUPERADMIN: ['users:read', 'users:write', 'departments:read', 'departments:write', 'roles:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write'],
+  ADMIN_FACE: ['users:read', 'users:write', 'departments:read', 'departments:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write'],
+  RESPONSABLE_AREA: ['departments:read', 'teams:read'],
   OPERADOR: [],
 };
 

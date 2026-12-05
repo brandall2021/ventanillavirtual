@@ -152,6 +152,11 @@ export class UsersService {
         [id, data.firstName?.trim() ?? null, data.lastName?.trim() ?? null, data.active ?? null],
       );
       if (data.departmentIds !== undefined) {
+        await runner.query(
+          `DELETE FROM user_teams ut USING teams t
+           WHERE ut.team_id=t.id AND ut.user_id=$1 AND NOT (t.department_id=ANY($2::uuid[]))`,
+          [id, data.departmentIds],
+        );
         await runner.query('DELETE FROM user_departments WHERE user_id=$1', [id]);
         for (const departmentId of data.departmentIds) {
           await runner.query('INSERT INTO user_departments(user_id,department_id) VALUES($1,$2)', [id, departmentId]);
