@@ -148,7 +148,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
 ```
 
 - [x] **Step 4: Tests 401/403/200 (permiso y área), build/lint.**
-- [ ] **Step 5: Commit `feat(access): centralizar permisos y alcance por área`.**
+- [x] **Step 5: Commit `feat(access): centralizar permisos y alcance por área`.**
 
 ### Task 5: Interfaz Angular de ingreso y sesión
 
@@ -162,15 +162,15 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
 - Consumes: `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/auth/logout` de Task 3.
 - Produces: `/login` pública, `/` protegida con shell y cierre de sesión; HTTP `withCredentials:true`; sin token en localStorage.
 
-- [ ] **Step 1: Test rojo: formulario inválido no hace POST; válido envía credenciales y navega; GET `/me` fallido redirige `/login`; logout envía POST.**
+- [x] **Step 1: Test rojo: formulario inválido no hace POST; válido envía credenciales y navega; GET `/me` fallido redirige `/login`; logout envía POST.**
 
 ```ts
 expect(http.expectOne('/api/v1/auth/login').request.withCredentials).toBe(true);
 ```
 
-- [ ] **Step 2: Correr `npm test -w apps/web` y confirmar fallo por componente/ruta ausente.**
-- [ ] **Step 3: Construir componentes Angular Material, formularios reactivos y guard funcional con estados carga/error; ocultar menú administrativo sin permiso pero no depender de ello para autorización. Colores institucionales sobrios sin logo inventado; foco/labels/teclado y vista tablet.**
-- [ ] **Step 4: Test completo, `npm run build -w apps/web`, `npm run lint -w apps/web`.**
+- [x] **Step 2: Correr `npm test -w apps/web` y confirmar fallo por componente/ruta ausente.**
+- [x] **Step 3: Construir componentes Angular Material, formularios reactivos y guard funcional con estados carga/error; menú administrativo diferido al no existir todavía rutas reales. Colores institucionales sobrios sin logo inventado; foco/labels/teclado y vista tablet.**
+- [x] **Step 4: Test completo, `npm run build -w apps/web`, `npm run lint -w apps/web`.**
 - [ ] **Step 5: Commit `feat(web): agregar ingreso y panel de sesión`.**
 
 ### Task 6: Operación segura, instalabilidad y verificación
