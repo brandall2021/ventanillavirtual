@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
-import { UsersComponent } from './users.component';
+import { PROVISIONING_ENABLED, UsersComponent } from './users.component';
 
 describe('administración de usuarios', () => {
   beforeEach(() => {
@@ -11,10 +11,10 @@ describe('administración de usuarios', () => {
       imports: [UsersComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
-    TestBed.inject(AuthService).currentUser.set({ id: '1', email: 'admin@example.invalid', roles: ['ADMIN_FACE'] });
   });
 
   it('muestra lista real, vacío y paginación; envía cookies al servidor', () => {
+    TestBed.inject(AuthService).currentUser.set({ id: '1', email: 'admin@example.invalid', roles: ['ADMIN_FACE'] });
     const fixture = TestBed.createComponent(UsersComponent);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -35,6 +35,7 @@ describe('administración de usuarios', () => {
   });
 
   it('al guardar muestra el conflicto 409 y preserva los campos para corregir', () => {
+    TestBed.inject(AuthService).currentUser.set({ id: '1', email: 'admin@example.invalid', roles: ['ADMIN_FACE'] });
     const fixture = TestBed.createComponent(UsersComponent);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -81,6 +82,7 @@ describe('administración de usuarios', () => {
   });
 
   it('ignora respuestas de búsquedas anteriores y espera el catálogo completo antes de guardar', () => {
+    TestBed.inject(AuthService).currentUser.set({ id: '1', email: 'admin@example.invalid', roles: ['ADMIN_FACE'] });
     const fixture = TestBed.createComponent(UsersComponent);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -109,6 +111,25 @@ describe('administración de usuarios', () => {
     http.expectOne('/api/v1/users?page=1&limit=20&q=eva').flush({
       items: [], total: 0, page: 1, limit: 20,
     });
+    http.verify();
+  });
+
+  it('no presenta ni ejecuta el alta si falta el flujo institucional de credenciales', () => {
+    TestBed.overrideProvider(PROVISIONING_ENABLED, { useValue: false });
+    const fixture = TestBed.createComponent(UsersComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/users?page=1&limit=20&q=').flush({ items: [], total: 0, page: 1, limit: 20 });
+    http.expectOne('/api/v1/departments?page=1&limit=50&q=&active=true')
+      .flush({ items: [], total: 0, page: 1, limit: 50 });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Crear cuenta');
+    fixture.componentInstance.form.setValue({
+      email: 'eva@example.invalid', firstName: 'Eva', lastName: 'Prueba',
+      password: 'contraseña-provisional-123', departmentIds: [], active: true,
+    });
+    fixture.componentInstance.guardar();
+    expect(http.match('/api/v1/users')).toHaveLength(0);
     http.verify();
   });
 });

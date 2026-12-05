@@ -106,7 +106,7 @@
 - [x] **Step 2: RED** `npm test -w apps/web -- users.component` y equivalente `departments.component`.
 - [x] **Step 3: Implementar** tablas Material con paginación, búsqueda y formulario reactivo; mensajes de error y loading; áreas para membresía desde API, sin IDs hardcoded; menú gated por roles GET me; navegación coherente y responsive. No pantalla de equipos/categorías falsas.
 - [x] **Step 4: GREEN** `npm test -w apps/web`, `npm run lint`, `npm run build`; revisar teclado y estados.
-- [ ] **Step 5: Commit** `feat(web): administrar usuarios y áreas desde la interfaz`.
+- [x] **Step 5: Commit** `feat(web): administrar usuarios y áreas desde la interfaz`.
 
 ### Task 5: Verificación y documentación de fase 2A
 
@@ -115,7 +115,7 @@
 
 **Interfaces:** reflejar endpoints reales, separación fase 2A/2B y bloqueos producción.
 
-- [ ] **Step 1: Verificar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`.
-- [ ] **Step 2: Documentar** flujo de administración, protección de último SUPERADMIN, auditoría, campos legacy nullable, alcance, provisionamiento de cuentas pendiente; no recomendar deploy.
-- [ ] **Step 3: Verificar** migración `run/revert` solo en BD aislada vacía `vv_ops_verify` (no `vv_test` con fixtures) y actualizar comandos de rollback.
-- [ ] **Step 4: Revisar** que no haya rutas sin guards, cambios ajenos ni secretos en Git; commit `docs: describir administración local de fase dos`.
+- [x] **Step 1: Verificar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`.
+- [x] **Step 2: Documentar** flujo de administración, protección de último SUPERADMIN, auditoría, campos legacy nullable, alcance, provisionamiento de cuentas pendiente; no recomendar deploy.
+- [x] **Step 3: Verificar** migración `run/revert` solo en BD aislada vacía `vv_ops_verify` (no `vv_test` con fixtures) y actualizar comandos de rollback.
+- [x] **Step 4: Revisar** que no haya rutas sin guards, cambios ajenos ni secretos en Git; commit `docs: describir administración local de fase dos`.

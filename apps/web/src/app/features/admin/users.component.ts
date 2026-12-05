@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, InjectionToken, isDevMode, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,6 +8,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { AuthService } from '../../core/auth.service';
 import { Department, InternalUser, OrganizationService, RoleCode } from './organization.service';
+
+export const PROVISIONING_ENABLED = new InjectionToken<boolean>('PROVISIONING_ENABLED', {
+  providedIn: 'root',
+  factory: () => isDevMode(),
+});
 
 @Component({
   selector: 'app-users',
@@ -43,9 +48,10 @@ import { Department, InternalUser, OrganizationService, RoleCode } from './organ
             <button mat-button type="button" (click)="pagina(1)" [disabled]="page()*20 >= total() || loading()">Siguiente</button>
           </nav>
         </div>
+        @if (selectedId() || canProvision) {
         <form class="editor" [formGroup]="form" (ngSubmit)="guardar()">
           <div class="editor-heading"><h3>{{ selectedId() ? 'Editar persona' : 'Nueva cuenta' }}</h3>
-            @if (selectedId()) { <button mat-button type="button" (click)="nueva()">Nueva</button> }
+            @if (selectedId() && canProvision) { <button mat-button type="button" (click)="nueva()">Nueva</button> }
           </div>
           @if (!selectedId()) { <p class="hint">La contraseña provisional se entrega por un canal institucional seguro. No se envía por correo desde aquí.</p> }
           <mat-form-field appearance="outline"><mat-label>Nombre</mat-label>
@@ -94,6 +100,9 @@ import { Department, InternalUser, OrganizationService, RoleCode } from './organ
             {{ saving() ? 'Guardando…' : selectedId() ? 'Guardar cambios' : 'Crear cuenta' }}
           </button>
         </form>
+        } @else {
+          <p class="empty">El alta de cuentas está deshabilitada hasta definir la entrega institucional de credenciales. Podés editar cuentas existentes.</p>
+        }
       </div>
     </section>
   `,
@@ -121,6 +130,7 @@ import { Department, InternalUser, OrganizationService, RoleCode } from './organ
 export class UsersComponent implements OnInit {
   private readonly api = inject(OrganizationService);
   private readonly auth = inject(AuthService);
+  readonly canProvision = inject(PROVISIONING_ENABLED);
   readonly roleOptions: RoleCode[] = ['OPERADOR', 'RESPONSABLE_AREA', 'ADMIN_FACE', 'SUPERADMIN'];
   readonly role = new FormControl<RoleCode>('OPERADOR', { nonNullable: true });
   readonly items = signal<InternalUser[]>([]);
@@ -200,6 +210,7 @@ export class UsersComponent implements OnInit {
     this.saveError.set(''); this.success.set('');
   }
   guardar(): void {
+    if (!this.selectedId() && !this.canProvision) return;
     if (this.saving() || this.form.invalid || !this.areasReady() || this.areaError()) {
       this.form.markAllAsTouched(); return;
     }

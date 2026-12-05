@@ -14,4 +14,20 @@ unset VV_EMAIL VV_PASSWORD
 
 `DATABASE_URL` y `APP_ORIGIN` deben configurarse por el gestor de secretos/entorno y `npm run build -w apps/api`/`npm run migration:run -w apps/api` deben haberse ejecutado. El comando recibe dos líneas **por stdin sin eco**, nunca por argv, y falla si existe un SUPERADMIN. El `read` y la salida por pipe no deben ejecutarse desde CI que capture el input; usar shell local privado. No usar `set -x` ni grabar la terminal. Definir custodio y recuperación institucional antes de producción.
 
-Login: `/login`, sesión en `/`, botón «Cerrar sesión» revoca el token. Durante esta fase no hay CRUD de usuarios, roles, áreas ni restablecimiento de contraseña; no insinuar que el panel los gestiona. [Matriz de permisos](../architecture/authorization.md).
+Login: `/login`, sesión en `/`, botón «Cerrar sesión» revoca el token.
+En desarrollo local, SUPERADMIN y ADMIN_FACE pueden gestionar perfiles y
+áreas desde `/administracion/usuarios` y `/administracion/areas`.
+ADMIN_FACE solo crea cuentas OPERADOR, no cambia roles ni edita cuentas
+SUPERADMIN. Solo SUPERADMIN puede cambiar un rol. Una cuenta inactiva pierde
+sesiones; no se puede quitar el último SUPERADMIN activo. Cada operación
+registra auditoría con IDs, sin datos personales ni contraseñas en metadata.
+
+**La creación de cuentas desde el formulario está oculta en builds de
+producción** hasta que exista un mecanismo institucional de provisión y
+cambio obligatorio de contraseña. La API de alta también requiere una
+decisión institucional/controles adicionales antes de habilitar despliegue;
+el bloqueo visual no reemplaza la autorización del servidor. No entregar
+claves por canales inseguros ni crear usuarios institucionales con seeds.
+Bootstrap y cuentas legacy pueden tener nombre/apellido NULL; completar
+perfil solo tras autorización. No hay restablecimiento de contraseña ni
+gestión de equipos/categorías (fase 2B). [Matriz de permisos](../architecture/authorization.md).
