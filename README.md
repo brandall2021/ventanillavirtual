@@ -2,7 +2,7 @@
 
 Panel administrativo independiente de Chatwoot para el piloto del Departamento Alumnos.
 
-**Estado:** fases 0 y 1 desarrolladas localmente; fase 2A (usuarios y áreas) desarrollada en rama local. **No hay push, despliegue ni integración autenticada con Chatwoot.** Solicitudes, equipos y categorías siguen pendientes; no usar con personas reales.
+**Estado:** fases 0, 1 y 2 (usuarios, áreas, equipos y categorías) desarrolladas localmente. **No hay push, despliegue ni integración autenticada con Chatwoot.** Las solicitudes y fases 3–7 siguen pendientes; no usar con personas reales.
 
 La especificación principal es [Especificación Técnica Ventanilla Virtual FACE-UNT v1.0](https://github.com/brandall2021/opencod/blob/main/Especificacion_Tecnica_Ventanilla_Virtual_FACE_UNT.pdf). Consultar [descubrimiento](docs/architecture/discovery.md) y [diseño de la base técnica](docs/superpowers/specs/2026-12-05-base-tecnica-design.md) antes de desarrollar.
 
@@ -20,4 +20,4 @@ npm run lint
 npm run build
 ```
 
-Los tests de integración exigen la base aislada `127.0.0.1/vv_test`. Arquitectura: [`docs/architecture/er.md`](docs/architecture/er.md), [autorización](docs/architecture/authorization.md); [rutas API](docs/api/README.md); [rollback](docs/deployment/rollback.md); [plan previo a Dokploy](infra/dokploy/README.md). Diseño de [fase 2A](docs/superpowers/specs/2026-12-05-usuarios-areas-design.md): perfiles, roles fijos, membresías, áreas y auditoría. **No recomendar producción** sin resolver provisión institucional de credenciales y responsables, rate limit compartido para múltiples instancias, evaluación de dependencias con vulnerabilidades moderadas, dominio/HTTPS y backup/restore. Fase 2B (equipos/categorías) y fases 3–7 siguen pendientes.
+Los tests de integración exigen la base aislada `127.0.0.1/vv_test`. Arquitectura: [`docs/architecture/er.md`](docs/architecture/er.md), [autorización](docs/architecture/authorization.md); [rutas API](docs/api/README.md); [rollback](docs/deployment/rollback.md); [plan previo a Dokploy](infra/dokploy/README.md). Diseños de [fase 2A](docs/superpowers/specs/2026-12-05-usuarios-areas-design.md) y [fase 2B](docs/superpowers/specs/2026-12-05-equipos-categorias-design.md): perfiles, roles, membresías, áreas, equipos locales y catálogo de categorías. **No recomendar producción** sin resolver provisión institucional de credenciales y responsables (incluido el gate de alta en la API), rate limit compartido para múltiples instancias, evaluación de dependencias con vulnerabilidades moderadas, dominio/HTTPS y backup/restore. Fases 3–7 siguen pendientes.

@@ -86,7 +86,7 @@
 
 **Interfaces:** sólo documentación de rutas existentes, esquema, límites y bloqueos; no nuevas rutas.
 
-- [ ] **Step 1: Verificar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`. Revisar que requests GET no filtren equipos de otra área y no hay rutas sin guards.
-- [ ] **Step 2: Documentar** equipos locales vs Chatwoot, asociación/desactivación, categoría global con sugerencia, matriz RBAC y API. `README` fase2 completada sólo tras verificación; fases 3–7 pendientes; bloqueo servidor de provisión y otros bloqueos de prod intactos.
-- [ ] **Step 3: Verificar** migración `run→revert→run` EXCLUSIVAMENTE en base vacía `vv_ops_verify`, nunca vv_test; comprobar que revierte sólo fase2B.
-- [ ] **Step 4: Commit** `docs: describir equipos y categorías locales`.
+- [x] **Step 1: Verificar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`. Revisar que requests GET no filtren equipos de otra área y no hay rutas sin guards.
+- [x] **Step 2: Documentar** equipos locales vs Chatwoot, asociación/desactivación, categoría global con sugerencia, matriz RBAC y API. `README` fase2 completada sólo tras verificación; fases 3–7 pendientes; bloqueo servidor de provisión y otros bloqueos de prod intactos.
+- [x] **Step 3: Verificar** migración `run→revert→run` EXCLUSIVAMENTE en base vacía `vv_ops_verify`, nunca vv_test; comprobar que revierte sólo fase2B.
+- [x] **Step 4: Commit** `docs: describir equipos y categorías locales`.

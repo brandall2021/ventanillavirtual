@@ -30,4 +30,14 @@ el bloqueo visual no reemplaza la autorización del servidor. No entregar
 claves por canales inseguros ni crear usuarios institucionales con seeds.
 Bootstrap y cuentas legacy pueden tener nombre/apellido NULL; completar
 perfil solo tras autorización. No hay restablecimiento de contraseña ni
-gestión de equipos/categorías (fase 2B). [Matriz de permisos](../architecture/authorization.md).
+gestión de solicitudes (fase 3). [Matriz de permisos](../architecture/authorization.md).
+
+En desarrollo local, SUPERADMIN y ADMIN_FACE también gestionan equipos
+desde `/administracion/equipos` y categorías desde
+`/administracion/categorias`. Cada equipo pertenece a un área estable;
+un integrante activo debe pertenecer a ella. Al quitarle esa área al
+usuario, se retira su membresía de los equipos afectados. La
+desactivación conserva el equipo/categoría en el historial. El área y
+la prioridad de la categoría son sólo sugerencias, no asignaciones
+automáticas. No cargar IDs de Chatwoot ni seed de categorías reales: se
+necesita validación institucional antes de usarlas en producción.

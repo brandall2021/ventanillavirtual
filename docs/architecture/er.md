@@ -1,14 +1,19 @@
-# Modelo ER — fases 1 y 2A
+# Modelo ER — fases 1 y 2
 
 ```text
 users (id UUID PK, email UNIQUE, first_name NULL, last_name NULL,
        username NULL, password_hash, active, created_at)
  ├──< user_roles >── roles (id UUID PK, code UNIQUE)
  │                    └──< role_permissions >── permissions (id UUID PK, code UNIQUE)
- ├──< user_departments >── departments (id UUID PK, code UNIQUE, name,
- │                                   description NULL, display_order DEFAULT 0, active)
- ├──< sessions (id UUID PK, token_hash UNIQUE, expires_at, revoked_at)
- └──< audit_logs (id UUID PK, actor_user_id NULL, action, metadata, created_at)
+  ├──< user_departments >── departments (id UUID PK, code UNIQUE, name,
+  │                                   description NULL, display_order DEFAULT 0, active)
+  ├──< user_teams >── teams (id UUID PK, department_id FK departments,
+  │                        name, chatwoot_team_id NULL, active, created_at, updated_at)
+  ├──< sessions (id UUID PK, token_hash UNIQUE, expires_at, revoked_at)
+  └──< audit_logs (id UUID PK, actor_user_id NULL, action, metadata, created_at)
+categories (id UUID PK, code UNIQUE sin distinción de mayúsculas, name,
+            description NULL, suggested_department_id FK departments NULL,
+            default_priority, active, created_at, updated_at)
 ```
 
 Cada `created_at` y `expires_at` es `timestamptz` UTC. La sesión almacena **solo SHA-256 del token aleatorio**; nunca contraseña ni token opaco en claro. El bootstrap escribe `BOOTSTRAP_SUPERADMIN` con actor. La membresía en área se verifica en BD en cada request; roles y permisos son independientes de la visibilidad de la interfaz.
@@ -22,4 +27,6 @@ la tabla de asociación soporte esa posibilidad). Las bajas son lógicas;
 desactivar un usuario revoca sus sesiones. Las altas/cambios de área, perfil,
 membresías y rol insertan auditoría en la misma transacción, solo con IDs.
 
-No existen todavía tablas de solicitudes, equipos, FAQ ni conversaciones: se incorporarán en sus fases. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes.
+`TeamsCategoriesMigration2026120500003` incorpora equipos ligados a un área, membresías de equipo y categorías con prioridad sugerida `BAJA`, `NORMAL`, `ALTA` o `URGENTE` (por defecto `NORMAL`). Un nombre de equipo es único sin distinguir mayúsculas dentro de su área; el código de categoría es único globalmente y no se modifica. Al quitar la membresía de área de un usuario, se quitan en la misma transacción sus membresías de equipos de esa área. `chatwoot_team_id` permanece NULL y no se edita todavía: equipo local no equivale a equipo/agent de Chatwoot. No se sembraron categorías ni equipos institucionales. Desactivar mantiene el registro para historial.
+
+No existen todavía tablas de solicitudes, FAQ ni conversaciones: se incorporarán en sus fases. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes.

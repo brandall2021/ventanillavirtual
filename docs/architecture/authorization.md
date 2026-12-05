@@ -1,19 +1,19 @@
-# Autorización — fases 1 y 2A
+# Autorización — fases 1 y 2
 
 `SessionGuard` valida una sesión activa en PostgreSQL. `AccessGuard` deniega si
 falta permiso o contexto; no se confía en la UI. `@RequirePermission` define la
 acción y `@RequireDepartmentScope('id')` exige membresía activa para cada recurso
 con área. Los identificadores de área del URL no conceden acceso por sí mismos.
 
-| Rol | users:read/write | departments:read/write | roles:write | Alcance |
-| --- | --- | --- | --- | --- |
-| SUPERADMIN | sí | sí | sí | Global |
-| ADMIN_FACE | sí | sí | no | Global |
-| RESPONSABLE_AREA | no | leer | no | Sólo membresía de área activa |
-| OPERADOR | no | no | no | Requiere permisos explícitos en fases futuras |
+| Rol | users:read/write | departments:read/write | teams:read/write | categories:read/write | roles:write | Alcance |
+| --- | --- | --- | --- | --- | --- | --- |
+| SUPERADMIN | sí | sí | sí | sí | sí | Global |
+| ADMIN_FACE | sí | sí | sí | sí | no | Global |
+| RESPONSABLE_AREA | no | leer | leer | no | no | Sólo membresía de área activa |
+| OPERADOR | no | no | no | no | no | Requiere permisos explícitos en fases futuras |
 
 La tabla `role_permissions` refleja la matriz para documentación/semilla local;
-el guard aplica la matriz de código como fuente única de permisos durante fases 1 y 2A.
+el guard aplica la matriz de código como fuente única de permisos durante fases 1 y 2.
 Los registros `user_roles` y `user_departments` se consultan en cada solicitud;
 los códigos de rol desconocidos no confieren permisos. La semilla de desarrollo
 solo crea roles, permisos y un área ficticia en PostgreSQL local. **No crea
@@ -29,3 +29,12 @@ requiere SUPERADMIN. No existe endpoint genérico para editar permisos o roles.
 El último SUPERADMIN activo no puede desactivarse ni perder ese rol.
 La interfaz oculta enlaces ajenos, pero cada endpoint vuelve a consultar
 sesión, rol y alcance en el servidor.
+
+El permiso `teams:read` por sí solo no da acceso global: el servicio de equipos
+exige el ID del área en el listado de un RESPONSABLE_AREA y vuelve a comprobar
+`ScopeService.allowed(actor,'teams:read',departmentId)` en lista, detalle y
+lectura de integrantes; sólo equipos y áreas activos están visibles para ese
+rol. Sólo SUPERADMIN/ADMIN_FACE crean/editan equipos, reemplazan integrantes y
+administran categorías globalmente. Un integrante debe ser usuario activo y
+miembro del área. Las categorías no son FAQ ni una derivación automática; su
+área/prioridad son sugerencias para fases futuras.
