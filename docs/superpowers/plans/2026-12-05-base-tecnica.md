@@ -99,7 +99,7 @@ export function createDataSource(databaseUrl: string): DataSource {
 **Interfaces:**
 - Produces: `POST /api/v1/auth/login` body `{email,password}`; cookie `vv_session` opaca HttpOnly/SameSite=Lax/Secure bajo HTTPS; `GET /api/v1/auth/me` público solo con sesión válida; `POST /api/v1/auth/logout` revoca por hash; `SessionGuard` inyecta identidad activa; auditoría LOGIN_SUCCESS/LOGIN_FAILURE/LOGOUT sin password.
 
-- [ ] **Step 1: Tests rojos con usuario ficticio y hash Argon2id:**
+- [x] **Step 1: Tests rojos con usuario ficticio y hash Argon2id:**
 
 ```ts
 expect((await request(server).post('/api/v1/auth/login').send({email:'operador@example.invalid',password:'mal'})).status).toBe(401);
@@ -108,16 +108,16 @@ expect(login.headers['set-cookie'][0]).toContain('HttpOnly');
 expect((await request(server).get('/api/v1/auth/me').set('Cookie', login.headers['set-cookie'])).status).toBe(200);
 ```
 
-- [ ] **Step 2: `npm test -w apps/api -- auth` debe fallar por ruta/servicio ausente.**
-- [ ] **Step 3: Implementar DTO validado, Argon2id verify, tiempo de respuesta indistinguible para usuario desconocido, token aleatorio 32 bytes con hash SHA-256 solo en DB, vencimiento 8h, revocación, cookie limpia al salir, y consulta usuario activo en cada acceso. Audit log con acción/actor y metadatos mínimos. Añadir rate limit por identidad + IP; dejar claro en docs que almacenamiento local solo es aceptable para una instancia dev. Validar `Origin` permitido en operaciones con cookie.**
+- [x] **Step 2: `npm test -w apps/api -- auth` debe fallar por ruta/servicio ausente.**
+- [x] **Step 3: Implementar DTO validado, Argon2id verify, tiempo de respuesta indistinguible para usuario desconocido, token aleatorio 32 bytes con hash SHA-256 solo en DB, vencimiento 8h, revocación, cookie limpia al salir, y consulta usuario activo en cada acceso. Audit log con acción/actor y metadatos mínimos. Añadir rate limit por identidad + IP; dejar claro en docs que almacenamiento local solo es aceptable para una instancia dev. Validar `Origin` permitido en operaciones con cookie.**
 
 ```ts
 const token = randomBytes(32).toString('base64url');
 const tokenHash = createHash('sha256').update(token).digest('hex');
 ```
 
-- [ ] **Step 4: Tests login válido/inválido/inactivo, logout y reuso cookie revocada, rate limit, CSRF, ausencia de contraseña en logs, build/lint.**
-- [ ] **Step 5: Commit `feat(auth): iniciar sesiones revocables y auditoría`.**
+- [x] **Step 4: Tests login válido/inválido/inactivo, logout y reuso cookie revocada, rate limit, CSRF, ausencia de contraseña en logs, build/lint.**
+- [x] **Step 5: Commit `feat(auth): iniciar sesiones revocables y auditoría`.**
 
 ### Task 4: Matriz de permisos y aislamiento por área
 
