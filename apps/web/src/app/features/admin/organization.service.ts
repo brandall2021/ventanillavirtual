@@ -17,6 +17,20 @@ export interface UserDraft {
 export interface DepartmentDraft {
   code: string; name: string; description?: string; displayOrder: number;
 }
+export interface Team {
+  id: string; departmentId: string; name: string; chatwootTeamId: null; active: boolean;
+}
+export interface TeamDraft { departmentId: string; name: string }
+export interface TeamMember { userId: string; active: boolean }
+export type Priority = 'BAJA' | 'NORMAL' | 'ALTA' | 'URGENTE';
+export interface Category {
+  id: string; code: string; name: string; description: string | null;
+  suggestedDepartmentId: string | null; defaultPriority: Priority; active: boolean;
+}
+export interface CategoryDraft {
+  code: string; name: string; description?: string | null;
+  suggestedDepartmentId?: string | null; defaultPriority: Priority;
+}
 
 @Injectable({ providedIn: 'root' })
 export class OrganizationService {
@@ -48,5 +62,34 @@ export class OrganizationService {
   }
   updateDepartment(id: string, data: Partial<Pick<Department, 'name' | 'description' | 'displayOrder' | 'active'>>) {
     return this.http.patch<Department>(`/api/v1/departments/${id}`, data, { withCredentials: true });
+  }
+  teams(page = 1, limit = 20, q = '', departmentId?: string, active?: boolean) {
+    let params = new HttpParams().set('page', page).set('limit', limit).set('q', q);
+    if (departmentId) params = params.set('departmentId', departmentId);
+    if (active !== undefined) params = params.set('active', active);
+    return this.http.get<Page<Team>>('/api/v1/teams', { params, withCredentials: true });
+  }
+  createTeam(data: TeamDraft) {
+    return this.http.post<Team>('/api/v1/teams', data, { withCredentials: true });
+  }
+  updateTeam(id: string, data: Partial<Pick<Team, 'name' | 'active'>>) {
+    return this.http.patch<Team>(`/api/v1/teams/${id}`, data, { withCredentials: true });
+  }
+  teamMembers(id: string) {
+    return this.http.get<{ items: TeamMember[] }>(`/api/v1/teams/${id}/members`, { withCredentials: true });
+  }
+  replaceTeamMembers(id: string, userIds: string[]) {
+    return this.http.put<{ items: TeamMember[] }>(`/api/v1/teams/${id}/members`, { userIds }, { withCredentials: true });
+  }
+  categories(page = 1, limit = 20, q = '', active?: boolean) {
+    let params = new HttpParams().set('page', page).set('limit', limit).set('q', q);
+    if (active !== undefined) params = params.set('active', active);
+    return this.http.get<Page<Category>>('/api/v1/categories', { params, withCredentials: true });
+  }
+  createCategory(data: CategoryDraft) {
+    return this.http.post<Category>('/api/v1/categories', data, { withCredentials: true });
+  }
+  updateCategory(id: string, data: Partial<Pick<Category, 'name' | 'description' | 'suggestedDepartmentId' | 'defaultPriority' | 'active'>>) {
+    return this.http.patch<Category>(`/api/v1/categories/${id}`, data, { withCredentials: true });
   }
 }

@@ -17,6 +17,8 @@ import { AuthService } from '../core/auth.service';
         <nav class="admin-nav" aria-label="Administración">
           <a mat-button routerLink="/administracion/usuarios">Administrar usuarios</a>
           <a mat-button routerLink="/administracion/areas">Administrar áreas</a>
+          <a mat-button routerLink="/administracion/equipos">Administrar equipos</a>
+          <a mat-button routerLink="/administracion/categorias">Administrar categorías</a>
         </nav>
       }
       <main id="contenido">

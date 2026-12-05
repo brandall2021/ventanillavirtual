@@ -74,11 +74,11 @@
 
 **Interfaces:** rutas `/administracion/equipos`, `/administracion/categorias`; `OrganizationService` usa withCredentials para GET/POST/PATCH teams/categories, GET/PUT members; `SessionUser.roles` determina menú, `adminGuard` existente protege rutas pero la API decide permisos.
 
-- [ ] **Step 1: Escribir tests RED**: lista de equipos con filtro área, paginación y errores 409/403 conservando form; lista de categorías sin registros y alta con prioridad/área opcional; control miembros espera todas las páginas `GET /users` y filtra según pertenencia al área antes de habilitar PUT; respuestas viejas no pisan filtros nuevos; desactivar requiere confirmación. Ejemplo: `expect(screen.getByText('No hay equipos para mostrar')).toBeTruthy();`.
-- [ ] **Step 2: RED** `npm test -w apps/web -- teams.component` y `... -- categories.component` (componentes inexistentes).
-- [ ] **Step 3: Implementar** componentes standalone y OrganizationService siguiendo estilo `users.component.ts`/`departments.component.ts`: formularios reactivos Material, búsqueda/área filtro/paginación, estados loading/empty/error/retry, selects a partir de API (no IDs codificados), catálogo completo antes de habilitar membresías, confirmar desactivación, evitar respuesta obsoleta mediante request counter, nav admin con rutas reales; no controles para ID de Chatwoot.
-- [ ] **Step 4: GREEN** `npm test -w apps/web`, `npm run lint`, `npm run build`; inspeccionar foco, etiquetas y ancho móvil. No confundir categorías con FAQ.
-- [ ] **Step 5: Commit** `feat(web): administrar equipos y categorías`.
+- [x] **Step 1: Escribir tests RED**: lista de equipos con filtro área, paginación y errores 409/403 conservando form; lista de categorías sin registros y alta con prioridad/área opcional; control miembros espera todas las páginas `GET /users` y filtra según pertenencia al área antes de habilitar PUT; respuestas viejas no pisan filtros nuevos; desactivar requiere confirmación. Ejemplo: `expect(screen.getByText('No hay equipos para mostrar')).toBeTruthy();`.
+- [x] **Step 2: RED** `npm test -w apps/web -- teams.component` y `... -- categories.component` (componentes inexistentes).
+- [x] **Step 3: Implementar** componentes standalone y OrganizationService siguiendo estilo `users.component.ts`/`departments.component.ts`: formularios reactivos Material, búsqueda/área filtro/paginación, estados loading/empty/error/retry, selects a partir de API (no IDs codificados), catálogo completo antes de habilitar membresías, confirmar desactivación, evitar respuesta obsoleta mediante request counter, nav admin con rutas reales; no controles para ID de Chatwoot.
+- [x] **Step 4: GREEN** `npm test -w apps/web`, `npm run lint`, `npm run build`; inspeccionar foco, etiquetas y ancho móvil. No confundir categorías con FAQ.
+- [x] **Step 5: Commit** `feat(web): administrar equipos y categorías`.
 
 ### Task 5: Documentación y verificación sin producción
 
