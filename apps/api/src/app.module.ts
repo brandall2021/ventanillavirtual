@@ -5,11 +5,12 @@ import { DepartmentsController } from './departments/departments.controller';
 import { AccessGuard } from './access/access.guard';
 import { ScopeService } from './access/scope.service';
 import { RequestIdMiddleware } from './config/request-id.middleware';
+import { DepartmentsService } from './departments/departments.service';
 
 @Module({
   imports: [AuthModule],
   controllers: [HealthController, DepartmentsController],
-  providers: [AccessGuard, ScopeService, RequestIdMiddleware],
+  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

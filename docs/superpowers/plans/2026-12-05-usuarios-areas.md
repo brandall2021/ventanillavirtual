@@ -54,16 +54,16 @@
 - `DepartmentsService.list(page,limit,q,active)` retorna `{items,total,page,limit}`; `.create(actorId,dto)` y `.update(actorId,id,dto)` retornan DTO sin campos internos.
 - `GET /api/v1/departments` (global administrators), `POST /api/v1/departments`, `PATCH /api/v1/departments/:id`, `GET /:id` existente conserva acceso por membresía.
 
-- [ ] **Step 1: Escribir caso HTTP que intenta crear como ADMIN_FACE y falla 404, luego lista/pagina/edita y verifica 403 para RESPONSABLE_AREA.**
+- [x] **Step 1: Escribir caso HTTP que intenta crear como ADMIN_FACE y falla 404, luego lista/pagina/edita y verifica 403 para RESPONSABLE_AREA.**
   ```ts
   expect(await request(app.getHttpServer()).post('/api/v1/departments')
     .set('Cookie', adminCookie).send({ code: 'TESTLOCAL', name: 'Área de prueba' }))
     .toMatchObject({ status: 201 });
   ```
-- [ ] **Step 2: RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- departments-admin`.
-- [ ] **Step 3: Implementar** DTO con class-validator + `ValidationPipe` explícito si metadata decorators no emitida en Vitest; queries parametrizados con paginación 1..50 y búsqueda ILIKE escapando comodines; `POST/PATCH` con `QueryRunner` transacción y `INSERT audit_logs(action,actor_user_id,metadata)` con solo `{departmentId}`; 409 unique code, 404 inexistente, área inactiva devuelve 404 en GET `/:id`.
-- [ ] **Step 4: GREEN** prueba y suite API; lint/build; comprobar auditoría del alta/cambio sin nombre/código en metadata.
-- [ ] **Step 5: Commit** `feat(departments): administrar áreas con auditoría`.
+- [x] **Step 2: RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- departments-admin`.
+- [x] **Step 3: Implementar** DTO con class-validator + `ValidationPipe` explícito si metadata decorators no emitida en Vitest; queries parametrizados con paginación 1..50 y búsqueda ILIKE escapando comodines; `POST/PATCH` con `QueryRunner` transacción y `INSERT audit_logs(action,actor_user_id,metadata)` con solo `{departmentId}`; 409 unique code, 404 inexistente, área inactiva devuelve 404 en GET `/:id`.
+- [x] **Step 4: GREEN** prueba y suite API; lint/build; comprobar auditoría del alta/cambio sin nombre/código en metadata.
+- [x] **Step 5: Commit** `feat(departments): administrar áreas con auditoría`.
 
 ### Task 3: Usuarios, membresías y roles seguros
 
