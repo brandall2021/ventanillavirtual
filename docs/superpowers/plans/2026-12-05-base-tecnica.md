@@ -35,7 +35,7 @@
 **Interfaces:**
 - Produces: `GET /health` → `{status:"ok"}`; `GET /ready` usa DB en Task 2; bootstrap global API `/api/v1` para rutas de negocio.
 
-- [ ] **Step 1: Escribir test HTTP rojo.**
+- [x] **Step 1: Escribir test HTTP rojo.**
 
 ```ts
 const res = await request(app.getHttpServer()).get('/health');
@@ -43,8 +43,8 @@ expect(res.status).toBe(200);
 expect(res.body).toEqual({ status: 'ok' });
 ```
 
-- [ ] **Step 2: Ejecutar `npm test -w apps/api -- health` y confirmar fallo por endpoint ausente.**
-- [ ] **Step 3: Crear Nest app mínimo:**
+- [x] **Step 2: Ejecutar `npm test -w apps/api -- health` y confirmar fallo por endpoint ausente.**
+- [x] **Step 3: Crear Nest app mínimo:**
 
 ```ts
 @Controller()
@@ -54,8 +54,8 @@ export class HealthController {
 ```
 
 `main.ts` escucha en `127.0.0.1:3000` en local / `0.0.0.0` en contenedor; `app.setGlobalPrefix('api/v1', {exclude:['health','ready']})`; `enableShutdownHooks()`. Configurar Vitest con `@nestjs/testing` y Supertest.
-- [ ] **Step 4: Reejecutar test, `npm run build -w apps/api` y `npm run lint -w apps/api`.**
-- [ ] **Step 5: Commit `feat(api): iniciar NestJS y healthcheck`.**
+- [x] **Step 4: Reejecutar test, `npm run build -w apps/api` y `npm run lint -w apps/api`.**
+- [x] **Step 5: Commit `feat(api): iniciar NestJS y healthcheck`.**
 
 ### Task 2: Persistencia propia y migración inicial
 
