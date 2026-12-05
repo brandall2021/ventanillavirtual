@@ -62,11 +62,11 @@
 
 **Interfaces:** GET list/page/detail; POST `{code,name,description?,suggestedDepartmentId?,defaultPriority?}`; PATCH same minus code plus active; code immutable, null description/suggestion clears. Responses `{id,code,name,description,suggestedDepartmentId,defaultPriority,active}`.
 
-- [ ] **Step 1: HTTP RED**: SUPERADMIN crea con código `TRAMITE_PRUEBA`, área activa, prioridad ALTA →201; list/search filter →200; PATCH nombre/sugerencia null →200; categoría duplicada case-insensitive →409; área inactiva →409; prioridad inválida →400; RESPONSABLE_AREA/OPERADOR →403; audit metadata `{categoryId}`. Ejemplo: `expect((await request(server).post('/api/v1/categories').set('Cookie',adminCookie).send({code:'TRAMITE_PRUEBA',name:'Ejemplo'})).status).toBe(201);`.
-- [ ] **Step 2: RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- categories-admin`; 404 antes del controller.
-- [ ] **Step 3: GREEN** DTO class-validator exacto, regex código (`^[A-Z][A-Z0-9_]*$`), cadena no espacios, prioridad enum, null claro para PATCH; controller guards/Origin y servicio query parametrizada/paginada con `ILIKE ... ESCAPE '\\'`, validación área activa y transacciones con audit ID-only; duplicado SQL 23505→409; no seed institucional.
-- [ ] **Step 4: Verificar** focused+suite API, lint/build; prueba categoría sin área válida y desactivación lógica no la borra.
-- [ ] **Step 5: Commit** `feat(categories): administrar catálogo local de solicitudes`.
+- [x] **Step 1: HTTP RED**: SUPERADMIN crea con código `TRAMITE_PRUEBA`, área activa, prioridad ALTA →201; list/search filter →200; PATCH nombre/sugerencia null →200; categoría duplicada case-insensitive →409; área inactiva →409; prioridad inválida →400; RESPONSABLE_AREA/OPERADOR →403; audit metadata `{categoryId}`. Ejemplo: `expect((await request(server).post('/api/v1/categories').set('Cookie',adminCookie).send({code:'TRAMITE_PRUEBA',name:'Ejemplo'})).status).toBe(201);`.
+- [x] **Step 2: RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- categories-admin`; 404 antes del controller.
+- [x] **Step 3: GREEN** DTO class-validator exacto, regex código (`^[A-Z][A-Z0-9_]*$`), cadena no espacios, prioridad enum, null claro para PATCH; controller guards/Origin y servicio query parametrizada/paginada con `ILIKE ... ESCAPE '\\'`, validación área activa y transacciones con audit ID-only; duplicado SQL 23505→409; no seed institucional.
+- [x] **Step 4: Verificar** focused+suite API, lint/build; prueba categoría sin área válida y desactivación lógica no la borra.
+- [x] **Step 5: Commit** `feat(categories): administrar catálogo local de solicitudes`.
 
 ### Task 4: Interfaz funcional de equipos y categorías
 

@@ -10,11 +10,13 @@ import { UsersController } from './users/users.controller';
 import { UsersService } from './users/users.service';
 import { TeamsController } from './teams/teams.controller';
 import { TeamsService } from './teams/teams.service';
+import { CategoriesController } from './categories/categories.controller';
+import { CategoriesService } from './categories/categories.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [HealthController, DepartmentsController, UsersController, TeamsController],
-  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService, UsersService, TeamsService],
+  controllers: [HealthController, DepartmentsController, UsersController, TeamsController, CategoriesController],
+  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService, UsersService, TeamsService, CategoriesService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
