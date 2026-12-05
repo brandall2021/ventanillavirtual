@@ -76,7 +76,7 @@
 - GET `/api/v1/users` lista paginada; GET `/:id`; POST crea usuario con Argon2id, OPERADOR predeterminado; PATCH `/:id` modifica perfil/activo/membresías; PUT `/:id/role` cambia un rol solo para SUPERADMIN.
 - GET `/api/v1/auth/me` incluye `roles: RoleCode[]` conocidos para navegación Angular, sin `password_hash`.
 
-- [ ] **Step 1: Escribir test HTTP RED para ADMIN_FACE creando operador con membresía, listado sin hash, prohibición de rol privilegiado, SUPERADMIN cambiando rol, desactivación que revoca sesión y 409 al quitar último SUPERADMIN.**
+- [x] **Step 1: Escribir test HTTP RED para ADMIN_FACE creando operador con membresía, listado sin hash, prohibición de rol privilegiado, SUPERADMIN cambiando rol, desactivación que revoca sesión y 409 al quitar último SUPERADMIN.**
   ```ts
   const created = await request(server).post('/api/v1/users').set('Cookie', adminCookie)
     .send({ email:'operador@example.invalid', firstName:'Eva', lastName:'Prueba',
@@ -84,10 +84,10 @@
   expect(created.status).toBe(201);
   expect(created.body).not.toHaveProperty('password_hash');
   ```
-- [ ] **Step 2: RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- users-admin`.
-- [ ] **Step 3: Implementar** DTO validado; normalizar email, 409 duplicados, no imprimir password; `QueryRunner` transacción para alta/cambio/membresías/revocación/audit; bloquear cuentas SUPERADMIN para modificaciones por ADMIN_FACE (no solo cambios de rol); serializar cambios de rol/desactivación con advisory transaction lock y contar usuarios SUPERADMIN activos con join; rol exacto (no multirrol); validar IDs de áreas existentes activas; solo ids en metadata. GET me consulta roles en sesión, no confiar en UI; permitir perfil legacy NULL.
-- [ ] **Step 4: GREEN** agregar tests de 400, 401, 403, 404, 409 y listado con filtros; correr suite API y lint/build.
-- [ ] **Step 5: Commit** `feat(users): administrar usuarios y membresías sin escalamiento`.
+- [x] **Step 2: RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- users-admin`.
+- [x] **Step 3: Implementar** DTO validado; normalizar email, 409 duplicados, no imprimir password; `QueryRunner` transacción para alta/cambio/membresías/revocación/audit; bloquear cuentas SUPERADMIN para modificaciones por ADMIN_FACE (no solo cambios de rol); serializar cambios de rol/desactivación con advisory transaction lock y contar usuarios SUPERADMIN activos con join; rol exacto (no multirrol); validar IDs de áreas existentes activas; solo ids en metadata. GET me consulta roles en sesión, no confiar en UI; permitir perfil legacy NULL.
+- [x] **Step 4: GREEN** agregar tests de 400, 401, 403, 404, 409 y listado con filtros; correr suite API y lint/build.
+- [x] **Step 5: Commit** `feat(users): administrar usuarios y membresías sin escalamiento`.
 
 ### Task 4: Pantallas de administración
 

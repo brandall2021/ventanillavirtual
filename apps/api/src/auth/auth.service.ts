@@ -3,9 +3,11 @@ import { HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } 
 import { hash, verify } from '@node-rs/argon2';
 import { DatabaseService } from '../database/database.service';
 import { AuditService } from '../audit/audit.service';
+import { RoleCode, ROLE_PERMISSIONS } from '../access/permissions';
 
 type UserRow = { id: string; email: string; password_hash: string; active: boolean };
 export type SessionUser = Pick<UserRow, 'id' | 'email'>;
+export type SessionWithRoles = SessionUser & { roles: RoleCode[] };
 
 @Injectable()
 export class AuthService {
@@ -48,6 +50,14 @@ export class AuthService {
     `, [this.tokenHash(token)]);
     if (!rows[0]) throw new UnauthorizedException();
     return rows[0];
+  }
+
+  async rolesForUser(userId: string): Promise<RoleCode[]> {
+    const rows: { code: string }[] = await this.database.connection().query(
+      'SELECT r.code FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=$1 ORDER BY r.code',
+      [userId],
+    );
+    return rows.map((row) => row.code).filter((code): code is RoleCode => code in ROLE_PERMISSIONS);
   }
 
   async logout(userId: string, token: string): Promise<void> {

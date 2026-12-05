@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Post, Req, Res, UseGuards, ValidationPipe } from '@nestjs/common';
 import { Response } from 'express';
-import { AuthService, SessionUser } from './auth.service';
+import { AuthService, SessionUser, SessionWithRoles } from './auth.service';
 import { LoginDto } from './login.dto';
 import { OriginGuard } from './origin.guard';
 import { AuthenticatedRequest, SessionGuard } from './session.guard';
@@ -25,8 +25,8 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(SessionGuard)
-  me(@Req() request: AuthenticatedRequest): SessionUser {
-    return request.sessionUser!;
+  async me(@Req() request: AuthenticatedRequest): Promise<SessionWithRoles> {
+    return { ...request.sessionUser!, roles: await this.auth.rolesForUser(request.sessionUser!.id) };
   }
 
   @Post('logout')

@@ -6,11 +6,13 @@ import { AccessGuard } from './access/access.guard';
 import { ScopeService } from './access/scope.service';
 import { RequestIdMiddleware } from './config/request-id.middleware';
 import { DepartmentsService } from './departments/departments.service';
+import { UsersController } from './users/users.controller';
+import { UsersService } from './users/users.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [HealthController, DepartmentsController],
-  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService],
+  controllers: [HealthController, DepartmentsController, UsersController],
+  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService, UsersService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
