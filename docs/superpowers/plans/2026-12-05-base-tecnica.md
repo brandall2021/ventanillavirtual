@@ -67,7 +67,7 @@ export class HealthController {
 **Interfaces:**
 - Produces: `createDataSource(databaseUrl:string): DataSource`, CLI `migration:run`/`migration:revert`; DB schema `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `departments`, `user_departments`, `sessions`, `audit_logs`; `GET /ready` → 200 solo si `SELECT 1` y esquema aplicado; 503 de lo contrario.
 
-- [ ] **Step 1: Test de migración sobre BD de prueba exclusiva `vv_test` (nunca face_test):**
+- [x] **Step 1: Test de migración sobre BD de prueba exclusiva `vv_test` (nunca face_test):**
 
 ```ts
 await dataSource.runMigrations();
@@ -77,8 +77,8 @@ const rows = await dataSource.query(
 expect(rows).toHaveLength(1);
 ```
 
-- [ ] **Step 2: Ejecutar `npm test -w apps/api -- migrations` y confirmar ausencia de la tabla.**
-- [ ] **Step 3: Crear migración TypeORM transaccional: UUID PK; `users.email` UNIQUE, `roles.code` UNIQUE, relaciones FK, `sessions.token_hash` UNIQUE y `revoked_at`, índice `sessions(user_id,expires_at)`, `audit_logs.created_at timestamptz`; down invierte solo en entorno de prueba. Config: `DATABASE_URL` obligatorio, URL válida `postgres://` o `postgresql://`; no añadir `JWT_ACCESS_SECRET` cuando no se emiten JWT; no aceptar secretos de ejemplo en producción.**
+- [x] **Step 2: Ejecutar `npm test -w apps/api -- migrations` y confirmar ausencia de la tabla.**
+- [x] **Step 3: Crear migración TypeORM transaccional: UUID PK; `users.email` UNIQUE, `roles.code` UNIQUE, relaciones FK, `sessions.token_hash` UNIQUE y `revoked_at`, índice `sessions(user_id,expires_at)`, `audit_logs.created_at timestamptz`; down invierte solo en entorno de prueba. Config: `DATABASE_URL` obligatorio, URL válida `postgres://` o `postgresql://`; no añadir `JWT_ACCESS_SECRET` cuando no se emiten JWT; no aceptar secretos de ejemplo en producción.**
 
 ```ts
 export function createDataSource(databaseUrl: string): DataSource {
@@ -86,8 +86,8 @@ export function createDataSource(databaseUrl: string): DataSource {
 }
 ```
 
-- [ ] **Step 4: Reejecutar tests de migración/readiness y probar migrar desde cero en BD `vv_test` aislada.**
-- [ ] **Step 5: Commit `feat(database): crear esquema inicial y readiness`.**
+- [x] **Step 4: Reejecutar tests de migración/readiness y probar migrar desde cero en BD `vv_test` aislada.**
+- [x] **Step 5: Commit `feat(database): crear esquema inicial y readiness`.**
 
 ### Task 3: Login local, sesión revocable y auditoría
 
