@@ -1,0 +1,64 @@
+# Staging de prueba aislado. Nunca activar VV_STAGING_PUBLIC sin validar
+# certificado CA, BasicAuth y conectividad segura del proxy hacia web.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${VV_STAGING_DB_NAME:?Definir DB exclusiva}
+      POSTGRES_USER: ${VV_STAGING_DB_USER:?Definir usuario exclusivo}
+      POSTGRES_PASSWORD: ${VV_STAGING_DB_PASSWORD:?Definir secreto exclusivo}
+    volumes:
+      - vv_staging_pg:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${VV_STAGING_DB_USER:?}:${VV_STAGING_DB_PASSWORD:?}@db:5432/${VV_STAGING_DB_NAME:?}
+      APP_ORIGIN: ${VV_STAGING_ORIGIN:?Definir HTTPS de staging}
+      EXPOSE_DOCS: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+    depends_on: [api]
+    networks: [private]
+    restart: unless-stopped
+    labels:
+      traefik.enable: "${VV_STAGING_PUBLIC:-false}"
+      traefik.http.routers.vv-staging-secure.rule: "Host(`${VV_STAGING_HOST:?Definir host}`)"
+      traefik.http.routers.vv-staging-secure.entrypoints: websecure
+      traefik.http.routers.vv-staging-secure.tls: "true"
+      traefik.http.routers.vv-staging-secure.tls.certresolver: letsencrypt
+      traefik.http.routers.vv-staging-secure.middlewares: vv-staging-auth
+      traefik.http.middlewares.vv-staging-auth.basicauth.users: "${VV_STAGING_BASIC_AUTH_USER:?Definir usuario}:${VV_STAGING_BASIC_AUTH_HASH:?Definir hash}"
+      traefik.http.routers.vv-staging-secure.service: vv-staging-web
+      traefik.http.services.vv-staging-web.loadbalancer.server.port: "80"
+      traefik.http.routers.vv-staging-http.rule: "Host(`${VV_STAGING_HOST:?Definir host}`)"
+      traefik.http.routers.vv-staging-http.entrypoints: web
+      traefik.http.routers.vv-staging-http.middlewares: vv-staging-https-only
+      traefik.http.routers.vv-staging-http.service: vv-staging-web
+      traefik.http.middlewares.vv-staging-https-only.redirectscheme.scheme: https
+      traefik.http.middlewares.vv-staging-https-only.redirectscheme.permanent: "true"
+
+networks:
+  private:
+    internal: true
+
+volumes:
+  vv_staging_pg: {}

@@ -26,7 +26,7 @@
 
 **Interfaces:** `npm run staging:check` valida de forma estática el Compose del staging; `docker compose -f infra/dokploy/staging.compose.yml config --quiet` valida sintaxis con variables ficticias. Compose solo referencia variables secretas `${VV_STAGING_DB_*}` y `${VV_STAGING_BASIC_AUTH_*}` entregadas desde Dokploy, nunca valores.
 
-- [ ] **Step 1 (RED):** Crear verificador que comprueba existencia del manifiesto y exige servicios `db`, `api`, `web`, volumen para `/var/lib/postgresql/data`, `postgres:16`, Dockerfiles de este repo, ausencia de `ports:`, ausencia de valores `CHATWOOT_*`, router Traefik websecure con middleware BasicAuth + resolver ACME y `traefik.enable` deshabilitado por defecto. Ejecutar `node infra/dokploy/staging-check.mjs`: falla porque aún falta el manifiesto.
+- [x] **Step 1 (RED):** Crear verificador que comprueba existencia del manifiesto y exige servicios `db`, `api`, `web`, volumen para `/var/lib/postgresql/data`, `postgres:16`, Dockerfiles de este repo, ausencia de `ports:`, ausencia de valores `CHATWOOT_*`, router Traefik websecure con middleware BasicAuth + resolver ACME y `traefik.enable` deshabilitado por defecto. Ejecutar `node infra/dokploy/staging-check.mjs`: falla porque aún falta el manifiesto.
   ```js
   // Aserciones mínimas del contrato del verificador, sin imprimir config ni secretos:
   assert.deepEqual(Object.keys(config.services).sort(), ['api', 'db', 'web']);
@@ -37,7 +37,7 @@
   assert.ok(config.services.web.labels['traefik.http.routers.vv-staging-secure.tls.certresolver']);
   assert.match(config.services.web.labels['traefik.http.middlewares.vv-staging-auth.basicauth.users'], /:/);
   ```
-- [ ] **Step 2 (GREEN):** Agregar Compose con `db` Postgres16 + healthcheck + volumen, API en red privada con `DATABASE_URL=postgresql://${VV_STAGING_DB_USER}:${VV_STAGING_DB_PASSWORD}@db:5432/${VV_STAGING_DB_NAME}` y `NODE_ENV=production`, `EXPOSE_DOCS=false`, `APP_ORIGIN=${VV_STAGING_ORIGIN}`, web nginx proxy a API. Sin `ports` ni dominios Dokploy automáticos. Router en **web solamente** condicionado a `${VV_STAGING_PUBLIC:-false}`: HTTPS con BasicAuth hash y `tls.certresolver=letsencrypt`, HTTP únicamente redirección a HTTPS; activación solo al configurar y comprobar ACME y controles, si Isolated Deployments reescribe redes adaptar antes de publicar. Secretos no interpolados en logs.
+- [x] **Step 2 (GREEN):** Agregar Compose con `db` Postgres16 + healthcheck + volumen, API en red privada con `DATABASE_URL=postgresql://${VV_STAGING_DB_USER}:${VV_STAGING_DB_PASSWORD}@db:5432/${VV_STAGING_DB_NAME}` y `NODE_ENV=production`, `EXPOSE_DOCS=false`, `APP_ORIGIN=${VV_STAGING_ORIGIN}`, web nginx proxy a API. Sin `ports` ni dominios Dokploy automáticos. Router en **web solamente** condicionado a `${VV_STAGING_PUBLIC:-false}`: HTTPS con BasicAuth hash y `tls.certresolver=letsencrypt`, HTTP únicamente redirección a HTTPS; activación solo al configurar y comprobar ACME y controles, si Isolated Deployments reescribe redes adaptar antes de publicar. Secretos no interpolados en logs.
   ```yaml
   services:
     db:
@@ -97,8 +97,8 @@
     vv_staging_pg: {}
   ```
   Los labels nunca habilitan contenido HTTP: el router `web` solo redirige a HTTPS. La red del web necesita alcance de Traefik adicional en Dokploy; verificarla antes de `VV_STAGING_PUBLIC=true`.
-- [ ] **Step 3 (GREEN):** Ejecutar `npm run staging:check` y `docker compose -f infra/dokploy/staging.compose.yml config --quiet` con credenciales de prueba inventadas solo en shell local (no usar secretos remotos). Confirmar servicios/redes/labels efectivos con `docker compose config --format json` y búsqueda de puertos publicados, rutas API/DB y Chatwoot; correr `npm run lint`, `npm run build` y tests existentes.
-- [ ] **Step 4:** Documentar en `infra/dokploy/README.md` que el ejemplo de fase 1 no se despliega; el staging se activa solo si pasan TLS/proxy/backup. Commit `feat(infra): preparar stack de staging aislado`.
+- [x] **Step 3 (GREEN):** Ejecutar `npm run staging:check` y `docker compose -f infra/dokploy/staging.compose.yml config --quiet` con credenciales de prueba inventadas solo en shell local (no usar secretos remotos). Confirmar servicios/redes/labels efectivos con `docker compose config --format json` y búsqueda de puertos publicados, rutas API/DB y Chatwoot; correr `npm run lint`, `npm run build` y tests existentes.
+- [x] **Step 4:** Documentar en `infra/dokploy/README.md` que el ejemplo de fase 1 no se despliega; el staging se activa solo si pasan TLS/proxy/backup. Commit `feat(infra): preparar stack de staging aislado`.
 
 ### Task 2: Preflight remoto de solo lectura
 
