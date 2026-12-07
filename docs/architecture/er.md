@@ -1,4 +1,4 @@
-# Modelo ER — fases 1 a 4 (fase 4 solo local)
+# Modelo ER — fases 1 a 5 (fase 5 solo local)
 
 ```text
 users (id UUID PK, email UNIQUE, first_name NULL, last_name NULL,
@@ -52,3 +52,11 @@ membresías y rol insertan auditoría en la misma transacción, solo con IDs.
 `RequestsHistoryMigration2026120700004` agrega solicitud, historial y contador anual; la numeración se reserva con upsert transaccional por año civil de `America/Argentina/Tucuman`, nunca con `MAX(number)+1`. Cada escritura de solicitud incrementa `version`, agrega un evento de negocio y un audit con `requestId` únicamente en la misma transacción; `detail` del historial puede contener motivos/notas y requiere autorización de área. `created_at`, `updated_at` y `closed_at` son `timestamptz` (instantes UTC, mostrados en Tucumán). No se guarda DNI ni teléfono. Cierres anteriores permanecen en historial al reabrir, aunque se vacíen los campos de cierre actuales.
 
 `ChatwootLinksMigration2026120700005` incorpora vínculos 0..N por solicitud y N..M global entre solicitudes y conversaciones; `display_id` solo es identificador visible dentro de `account_id`, no PK interno de Chatwoot. Caché y recibos solo tienen metadatos mínimos; `delivery_key` es HMAC del ID de entrega o del cuerpo firmado, nunca payload crudo. Un webhook no crea solicitudes, no añade `request_history` ni cambia `requests.status`. No hay baja de vínculos en esta fase. La retención de recibos requiere decisión institucional. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes, adjuntos o contactos. No existen todavía tablas de FAQ.
+
+Fase 5 no agrega tablas ni migraciones: el dashboard lee `requests` y
+`request_history` en un snapshot `REPEATABLE READ` y calcula agregados
+por área **actual**, cohorte de creación y eventos fechados. El CSV usa
+esos mismos agregados y persiste `DATA_EXPORTED` en `audit_logs`
+antes de enviarlo. Ni `chatwoot_conversations` ni mensajes externos se
+usan como fuente de primera respuesta; ésta y los plazos SLA se indican
+como no disponibles hasta definir fuentes verificables y reglas FACE.

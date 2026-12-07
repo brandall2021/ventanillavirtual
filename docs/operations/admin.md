@@ -69,3 +69,29 @@ No existe sincronización de estado con Chatwoot, adjuntos ni cierre automático
 El detalle de solicitud puede mostrar referencias a conversaciones externas, identificadas por **cuenta y número visible**; la lista es local y no incluye mensajes, contactos, URLs externas ni tokens. Solo admin global o responsable del área **actual** puede añadir una referencia. La API valida el número en Chatwoot antes de guardar; no interpretar el estado externo como estado de la solicitud. Si la API externa no responde, se muestra 503 y la solicitud local sigue accesible; verificar la conectividad y reintentar, sin copiar mensajes ni vincular manualmente URLs. Si la solicitud fue derivada o cambió de versión durante la verificación, el vínculo no se guarda.
 
 Para una futura instalación, `CHATWOOT_API_BASE_URL` será un origen HTTPS institucional aprobado, `CHATWOOT_ACCOUNT_ID` la cuenta autorizada, `CHATWOOT_API_TOKEN` un token Application API de usuario autorizado, y `CHATWOOT_WEBHOOK_SECRET` otro secreto distinto. Todos van **solo en el gestor de secretos del API**, nunca en navegador/Git/logs. `CHATWOOT_ALLOWED_HOST` debe coincidir con el host HTTPS en producción; URL inválida deshabilita la integración al consultarla. Sin los cuatro valores la integración no emite solicitudes externas y no recibe webhooks; los vínculos ya guardados se siguen consultando localmente. Restringir egress/DNS al destino validado, sin redirects. **No crear tokens, configurar inboxes, registrar el webhook ni probar con datos institucionales en esta etapa**. Antes de habilitar la ruta pública: autorización institucional, HTTPS/dominio, custodia/rotación de secretos, políticas de retención de recibos, revisión de PII, rate limiting/proxy, vulnerabilidades y respaldo/restauración probados. Véanse [contrato público v4.20.1](../research/chatwoot-v4.20.1-contract.md) y [diseño](../superpowers/specs/2026-12-07-chatwoot-integration-design.md).
+
+## Indicadores — fase 5, únicamente desarrollo local
+
+En `/indicadores`, SUPERADMIN y ADMIN_FACE ven las áreas globales;
+RESPONSABLE_AREA ve sólo sus áreas activas. Los filtros incluyen fechas
+civiles de Tucumán (hasta inclusive en UI), área, categoría, canal y
+operador. La interfaz convierte esas fechas a un intervalo UTC `[from,to)`
+con fin excluido, máximo 366 días; por defecto cubre los últimos 30 días.
+`Recibidas`/distribuciones cuentan altas del período; `Resueltas` y
+`Reaperturas` son **eventos** del período, no necesariamente altas de
+ese mismo período ni estados finales. Se muestran además solicitudes
+distintas, duración de creación a resolución y tasa de reapertura con
+denominador de cierres anteriores al límite `to`. Pendientes/en proceso,
+sin asignar/asignadas y casos abiertos más antiguos son la situación
+**actual** y no cambian al ajustar sólo fechas. Las cifras se atribuyen
+al área responsable actual.
+
+El botón CSV exporta exclusivamente agregados con los filtros del
+reporte visible; descarga local, sin filas ni contacto/nota/título, y
+registra `DATA_EXPORTED` con IDs y período. Un error de auditoría impide
+entregarlo. Verificar autor/área y período antes de compartir el CSV; el
+permiso de exportación **no** reemplaza una política institucional de
+retención/circulación. Primera respuesta humana y casos fuera de plazo
+se muestran **no disponibles**: no se registran respuestas humanas
+verificables ni hay SLA/calendario ratificado; jamás presentar cero como
+si fuera medición. [Definiciones y límites del API](../api/README.md#indicadores-de-gestión--fase-5-exclusivamente-local).

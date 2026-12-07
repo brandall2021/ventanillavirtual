@@ -1,4 +1,4 @@
-# Autorización — fases 1 a 4 (fase 4 solo local)
+# Autorización — fases 1 a 5 (fase 5 solo local)
 
 `SessionGuard` valida una sesión activa en PostgreSQL. `AccessGuard` deniega si
 falta permiso o contexto; no se confía en la UI. `@RequirePermission` define la
@@ -68,3 +68,22 @@ FACE debe ratificarlos junto a privacidad y retención antes del piloto.
 `GET /requests/:id/conversations` requiere sesión, `requests:read` y permiso sobre el área **actual** de la solicitud. `POST` requiere `requests:manage`, Origin permitido y una versión vigente, que se revalida bajo lock después de consultar la API remota. Admin global o responsable de área activa pueden vincular; operador puede leer en área propia, pero no vincular. Al derivar, el área anterior pierde acceso incluso a los enlaces; la UI limpia las referencias si la lectura pierde autorización. Nunca se decide autorización a partir del estado externo ni del permiso coarse sin área.
 
 Solo el endpoint de recepción `/api/v1/integrations/chatwoot/webhook` es público sin cookie/Origin: exige secreto configurado, HMAC del **body crudo**, timestamp fresco y cuenta permitida antes de procesar. Su recibo durable no crea permisos, solicitudes, historial ni cambios de estado local; los mensajes y contactos del payload se descartan.
+
+## Indicadores y exportación — fase 5 local
+
+| Rol | dashboard:read | dashboard:export | Alcance efectivo |
+| --- | --- | --- | --- |
+| SUPERADMIN / ADMIN_FACE | sí | sí | Global |
+| RESPONSABLE_AREA | sí | sí | Sólo solicitudes en sus áreas **actuales y activas** |
+| OPERADOR | no | no | 403 incluso con sesión |
+
+`AccessGuard` controla la capacidad; el servicio vuelve a leer roles y
+membresías **dentro de la misma instantánea REPEATABLE READ** que todos los
+conteos. La consulta limita áreas de responsables mediante `EXISTS
+user_departments` y `departments.active=true`; un filtro `departmentId`
+ajeno da 403 incluso sin registros. `/dashboard/options` sólo enumera áreas
+permitidas y operadores activos de ellas. El CSV repite alcance/filtros y
+registra `DATA_EXPORTED` con metadatos de IDs/período en la transacción
+antes de devolver datos. Nunca exporta contactos, títulos, notas ni
+clasificaciones personales de desempeño. Los permisos y las fórmulas
+siguen sujetos a aprobación institucional.

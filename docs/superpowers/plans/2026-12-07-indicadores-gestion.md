@@ -108,13 +108,13 @@ this.report = response;
 
 **Interfaces:** documentar fórmulas/exclusiones/área actual, rango [from,to) UTC/días Tucumán, permisos/export/retención y 2 KPIs no disponibles. No migración nueva ni rollback.
 
-- [ ] **Step 1: Revisar spec línea por línea** vs API/CSV/web y fijar gaps sólo tras test rojo en el seam apropiado; documentar explícitamente cohorte/eventos/estado actual y límites de interpretación.
+- [x] **Step 1: Revisar spec línea por línea** vs API/CSV/web y fijar gaps sólo tras test rojo en el seam apropiado; documentar explícitamente cohorte/eventos/estado actual y límites de interpretación.
 ```text
 AC08: actor A no puede consultar/exportar área B, filtros alteran cifras reales, ningún número estático.
 ```
-- [ ] **Step 2: Documentar** contratos y fórmula, permisos, error CSV, ausencia de evento de respuesta y SLA, sin afirmar despliegue ni datos institucionales aprobados.
+- [x] **Step 2: Documentar** contratos y fórmula, permisos, error CSV, ausencia de evento de respuesta y SLA, sin afirmar despliegue ni datos institucionales aprobados.
 ```text
 Resolución = evento STATUS_CHANGED → RESUELTA dentro de [from,to), área responsable actual.
 ```
-- [ ] **Step 3: Verificación fresca** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`, `npm audit --omit=dev`; sin `audit fix --force`; nunca tocar ni revertir DB FACE/Chatwoot.
-- [ ] **Step 4: Commit** `docs(dashboard): documentar cálculos y límites locales` y actualizar memoria; no push ni deploy sin gates.
+- [x] **Step 3: Verificación fresca** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`, `npm audit --omit=dev`; sin `audit fix --force`; nunca tocar ni revertir DB FACE/Chatwoot.
+- [x] **Step 4: Commit** `docs(dashboard): documentar cálculos y límites locales` y actualizar memoria; no push ni deploy sin gates.

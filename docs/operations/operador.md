@@ -1,4 +1,4 @@
-# Operador — fases 3 y 4 locales
+# Operador — fases 3 a 5 locales
 
 El operador puede ingresar, consultar **Mi sesión** y cerrar sesión; en
 `/solicitudes` ve la bandeja de sus áreas activas, incluidas solicitudes
@@ -15,3 +15,8 @@ el estado antes de volver a actuar.
 En fase 4 local el detalle puede mostrar referencias mínimas a conversaciones externas (cuenta, número visible y último estado conocido), **no** mensajes ni contactos de Chatwoot. El operador puede verlas solo mientras conserve acceso al área actual, pero no puede añadir vínculos ni enviar respuestas desde este panel. Una falla de la API externa no impide consultar solicitudes locales; el último estado externo no autoriza cerrar solicitudes. Estos permisos y estados son supuestos de desarrollo local sin validación institucional; la atención de chats continúa en Chatwoot sin modificarlo.
 
 Si el acceso falla, verificar que el usuario esté activo y que un administrador institucional haya asignado rol y membresía en la base del panel. No compartir cookies, contraseñas ni datos de estudiantes por soporte; cerrar sesión en dispositivos compartidos.
+
+En fase 5 los indicadores y su CSV sólo se ofrecen a administradores
+y responsables de área: OPERADOR no tiene enlace ni permiso de lectura
+o exportación (403 en la API). Esta limitación no afecta la bandeja
+operativa ni el acceso restringido a solicitudes asignadas.
