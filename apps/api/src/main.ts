@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
 import { validateEnv } from './config/env';
+import { installBodyParsers } from './config/body-parsers';
 
 async function bootstrap(): Promise<void> {
   const config = validateEnv(process.env);
   const app = await NestFactory.create(AppModule, { bodyParser: false });
-  app.use(json({ limit: '100kb' }), urlencoded({ extended: false, limit: '100kb' }));
+  installBodyParsers(app);
   app.enableCors({ origin: config.appOrigin, credentials: true, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] });
   app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
   if (config.exposeDocs) {

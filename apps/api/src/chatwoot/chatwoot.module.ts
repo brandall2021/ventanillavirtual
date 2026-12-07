@@ -5,10 +5,12 @@ import { AuthModule } from '../auth/auth.module';
 import { ChatwootClient } from './chatwoot.client';
 import { ChatwootLinksController } from './chatwoot.links.controller';
 import { ChatwootLinksService } from './chatwoot.links.service';
+import { ChatwootWebhookController } from './chatwoot.webhook.controller';
+import { ChatwootWebhookService } from './chatwoot.webhook.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [ChatwootLinksController],
-  providers: [ScopeService, AccessGuard, ChatwootClient, ChatwootLinksService],
+  controllers: [ChatwootLinksController, ChatwootWebhookController],
+  providers: [ScopeService, AccessGuard, ChatwootClient, ChatwootLinksService, ChatwootWebhookService],
 })
 export class ChatwootModule {}
