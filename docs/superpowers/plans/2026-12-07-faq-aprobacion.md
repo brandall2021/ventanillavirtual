@@ -120,11 +120,11 @@ this.faq.published(this.page).subscribe(result => {
 
 **Interfaces:** documentar matriz de permisos/estado/vigencia, ausencia de aprobación institucional y canales externos, API y rollback SOLO sin registros FAQ. AC12 comprobado por HTTP y SQL: no se lista ni sirve borrador/no aprobada/vencida.
 
-- [ ] **Step 1: Comparar spec y código** (aprobación externa a autor, canal INTERNO, lookup al instante, revocación, auditoría/errores). Si falta comportamiento: test RED en HTTP/Angular y corrección mínima, con prueba GREEN.
+- [x] **Step 1: Comparar spec y código** (aprobación externa a autor, canal INTERNO, lookup al instante, revocación, auditoría/errores). Si falta comportamiento: test RED en HTTP/Angular y corrección mínima, con prueba GREEN.
 ```ts
 expect(published.body.items.some((item: { answer: string }) =>
   item.answer === 'RESPUESTA_NO_APROBADA')).toBe(false);
 ```
-- [ ] **Step 2: Documentar** en archivos listados respuestas versionadas, ACL, supuestos locales, privacidad/vigencia, límites de publicación y ruta de operación; sin afirmar deploy ni personas designadas.
-- [ ] **Step 3: Verificar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`, `npm audit --omit=dev`. Migración run→revert→run **solo** en `vv_ops_verify` tras comprobar que todas las tablas (incluidas FAQ) están vacías, nunca vv_test con fixtures.
-- [ ] **Step 4: Commit** `docs(faq): documentar ciclo de aprobación local`. Integración FF local a main si ambos limpios y main ancestro, re-verificar en main; worktree host-owned se preserva. No push sin nueva confirmación de rama ni deploy con bloqueos.
+- [x] **Step 2: Documentar** en archivos listados respuestas versionadas, ACL, supuestos locales, privacidad/vigencia, límites de publicación y ruta de operación; sin afirmar deploy ni personas designadas.
+- [x] **Step 3: Verificar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`, `npm audit --omit=dev`. Migración run→revert→run **solo** en `vv_ops_verify` tras comprobar que todas las tablas (incluidas FAQ) están vacías, nunca vv_test con fixtures.
+- [x] **Step 4: Commit** `docs(faq): documentar ciclo de aprobación local`. Integración FF local a main si ambos limpios y main ancestro, re-verificar en main; worktree host-owned se preserva. No push sin nueva confirmación de rama ni deploy con bloqueos.

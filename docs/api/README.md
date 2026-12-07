@@ -1,4 +1,4 @@
-# API — fases 1 a 5 (fase 5 solo local)
+# API — fases 1 a 6 (fase 6 solo local)
 
 Rutas implementadas (JSON y errores NestJS):
 
@@ -44,6 +44,16 @@ Rutas implementadas (JSON y errores NestJS):
 | GET | `/api/v1/dashboard?from=&to=&departmentId=&categoryId=&channel=&assignedUserId=` | `dashboard:read`: admin global o responsable de área activa propia |
 | GET | `/api/v1/dashboard/options` | `dashboard:read`: filtros del alcance autorizado |
 | GET | `/api/v1/dashboard/export?from=&to=&departmentId=&categoryId=&channel=&assignedUserId=` | `dashboard:export`: mismo alcance, CSV agregado y auditoría previa |
+| GET | `/api/v1/faq/categories?page=&limit=&q=` | `faq:manage`: categorías FAQ administrativas |
+| POST / PATCH | `/api/v1/faq/categories[/:id]` | `faq:manage` + Origin; alta / edición y desactivación |
+| GET | `/api/v1/faq/questions?page=&limit=&q=` | `faq:manage`: preguntas de cualquier estado |
+| GET | `/api/v1/faq/questions/:id` | `faq:manage`: detalle y todas las versiones |
+| POST / PATCH | `/api/v1/faq/questions[/:id]` | `faq:manage` + Origin; alta / edición de borrador y activación |
+| POST | `/api/v1/faq/questions/:id/answers` | `faq:manage` + Origin; nueva versión de respuesta |
+| POST | `/api/v1/faq/answers/:id/approve` | `faq:approve` + Origin; aprueba una sola vez una versión de otro autor |
+| POST | `/api/v1/faq/questions/:id/publish` | `faq:publish` + Origin; elige versión aprobada vigente |
+| POST | `/api/v1/faq/questions/:id/unpublish` | `faq:manage` + Origin; retira la publicación |
+| GET | `/api/v1/faq/published?page=&limit=&q=` | `faq:read`: lectura interna con sesión, solo respuestas publicadas y vigentes |
 
 La respuesta de login establece cookie HttpOnly `vv_session`, Path `/api/v1`, SameSite=Lax (Secure en producción). No existe JWT ni tokens en localStorage. `X-Request-ID` permite correlacionar solicitudes sin registrar IP/cookies/cuerpo en logs. El servicio define un máximo de 100 KiB por body HTTP. Para desarrollo, configurar `EXPOSE_DOCS=true` y consultar `/api/docs`; en producción se rechaza esa opción.
 
@@ -82,3 +92,11 @@ Las acciones llevan `version` entero positivo y responden con detalle y versión
 `pendingNow` = estados actuales `RECIBIDA|PENDIENTE`; `inProgressNow` = `EN_PROCESO`; `unassignedNow` = abiertas sin operador; `operatorLoad.assignedNow` = abiertas asignadas, **total sin desglose personal**. `oldestOpen` entrega hasta 10 números/estados/áreas/fechas de solicitudes abiertas del área visible. Estas cifras son **situación actual**, no foto del final del período: `from/to` no las limita, aunque los filtros de dimensiones sí. `firstResponseHours` y `overdue` siempre devuelven `{available:false,reason}`: faltan un evento real de primera respuesta humana y SLA/calendario institucional respectivamente; no sustituir ausencia por cero.
 
 `GET /dashboard/options` devuelve `{departments,categories,operators,channels}` para el alcance visible; no concede permiso para administrar categorías. `GET /dashboard/export` aplica los **mismos filtros y ACL**; responde CSV UTF-8 de métricas/dimensiones agregadas, `Content-Disposition: attachment`, `Cache-Control: private,no-store`, sin filas de solicitudes ni datos personales; protege celdas contra fórmulas. Registra `DATA_EXPORTED` con IDs/filtros seguros y fechas **antes de enviar**; si no se confirma la auditoría no entrega CSV (error genérico). Los tres endpoints exigen sesión; SUPERADMIN/ADMIN_FACE tienen alcance global, RESPONSABLE_AREA sólo áreas activas propias y OPERADOR recibe 403. Los cálculos comparten snapshot PostgreSQL `REPEATABLE READ` por request. Fórmulas y uso institucional requieren ratificación FACE antes de producción.
+
+## FAQ — fase 6, exclusivamente local
+
+La categoría FAQ es distinta de `categories` (categorías de solicitudes). La gestión en `/faq/categories` y `/faq/questions` requiere SUPERADMIN o ADMIN_FACE; solo estos roles pueden crear respuestas, aprobar y publicar. Los listados administrativos admiten `page` desde 1, `limit` 1–50 y `q` de hasta 100 caracteres, con respuesta `{items,total,page,limit}`. Crear categoría acepta `{name,description?,displayOrder?}`; PATCH acepta `name`, `description` (incluido `null`), `displayOrder` o `active`. Crear pregunta acepta `{categoryId,question,keywords?}`; PATCH permite `categoryId`, `question`, `keywords` o `active`, pero enunciado/categoría/palabras clave se inmovilizan tras cualquier aprobación. No se envían categorías/preguntas predeterminadas ni contenido institucional.
+
+`POST /faq/questions/:id/answers {body}` crea una versión inmutable sin aprobación. `POST /faq/answers/:id/approve {validFrom?,validUntil?}` exige una segunda cuenta administradora activa, distinta del autor, y acepta instantes ISO UTC con `Z` y extremos abiertos; aprobar **no** publica. `POST /faq/questions/:id/publish {answerId}` requiere versión de la misma pregunta aprobada y vigente, categoría/pregunta activas; `POST /faq/questions/:id/unpublish` retira la publicación, sin borrar versiones anteriores. El canal de publicación está fijado a `INTERNO`; no existe publicación externa ni API anónima.
+
+`GET /faq/published` requiere sesión (cualquier rol interno) y devuelve solo `{items:[{id,category,question,answer}],total,page,limit}`; `q` busca pregunta/categoría. El servidor filtra en SQL pregunta y categoría activas, estado `PUBLICADA`, versión aprobada y vigencia `validFrom <= ahora < validUntil`; una versión vencida deja de aparecer **sin esperar un job**. `Cache-Control: private, no-store`; el listado nunca incluye borradores, autores/aprobadores, PII ni HTML. La interfaz trata la respuesta como texto plano. Todas las escrituras exigen Origin y guardan auditoría de IDs/versión en la misma transacción; 400 entrada inválida, 401 sin sesión, 403 sin rol o autoaprobación, 404 inexistente, 409 conflicto de estado/vigencia. Esta aprobación entre cuentas de ensayo **no** equivale a aprobación institucional FACE ni habilita uso real.

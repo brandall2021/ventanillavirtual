@@ -1,4 +1,4 @@
-# Operador — fases 3 a 5 locales
+# Operador — fases 3 a 6 locales
 
 El operador puede ingresar, consultar **Mi sesión** y cerrar sesión; en
 `/solicitudes` ve la bandeja de sus áreas activas, incluidas solicitudes
@@ -20,3 +20,5 @@ En fase 5 los indicadores y su CSV sólo se ofrecen a administradores
 y responsables de área: OPERADOR no tiene enlace ni permiso de lectura
 o exportación (403 en la API). Esta limitación no afecta la bandeja
 operativa ni el acceso restringido a solicitudes asignadas.
+
+En fase 6, `/conocimiento` permite consultar con sesión únicamente preguntas FAQ internas **publicadas, aprobadas y vigentes**. Buscar por pregunta o categoría y volver a consultar si se necesita información actual: una respuesta vencida deja de aparecer. Una FAQ no decide ni resuelve un trámite ni sustituye una respuesta humana; tampoco publica textos en Chatwoot. OPERADOR no puede acceder a `/administracion/faq` ni crear, aprobar o publicar respuestas (403 en API). Estas respuestas de desarrollo local no están aprobadas institucionalmente; no usarlas para orientar estudiantes reales.

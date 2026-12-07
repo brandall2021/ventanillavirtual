@@ -133,7 +133,12 @@ import { FaqAnswer, FaqCategory, FaqQuestion, FaqQuestionDetail, FaqService } fr
                   <button mat-button type="button" (click)="pendingAction.set(null)">Cancelar</button>
                 } @else { <button mat-button type="button" (click)="confirmarPublicacion(answer.id)">Publicar versión</button> }
               }
-              @if (selected.publishedAnswerId === answer.id) { <strong>Versión publicada</strong> }
+               @if (selected.publishedAnswerId === answer.id) {
+                 <strong>Versión publicada</strong>
+                 @if (isExpired(answer.validUntil)) {
+                   <p>Vencida: ya no se muestra en la consulta interna</p>
+                 }
+               }
             </li>
           }</ol>
         </section>
@@ -196,6 +201,9 @@ export class FaqAdminComponent implements OnInit, OnDestroy {
   localDate(iso: string | null): string {
     return iso ? new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short',
       timeZone: 'America/Argentina/Tucuman' }).format(new Date(iso)) : 'Sin límite';
+  }
+  isExpired(validUntil: string | null): boolean {
+    return validUntil !== null && Date.parse(validUntil) <= Date.now();
   }
   private fail(error: HttpErrorResponse): void {
     if (error.status === 401 || error.status === 403) {

@@ -1,4 +1,4 @@
-# Autorización — fases 1 a 5 (fase 5 solo local)
+# Autorización — fases 1 a 6 (fase 6 solo local)
 
 `SessionGuard` valida una sesión activa en PostgreSQL. `AccessGuard` deniega si
 falta permiso o contexto; no se confía en la UI. `@RequirePermission` define la
@@ -87,3 +87,14 @@ registra `DATA_EXPORTED` con metadatos de IDs/período en la transacción
 antes de devolver datos. Nunca exporta contactos, títulos, notas ni
 clasificaciones personales de desempeño. Los permisos y las fórmulas
 siguen sujetos a aprobación institucional.
+
+## FAQ internas — fase 6 local
+
+| Rol | faq:read | faq:manage | faq:approve | faq:publish |
+| --- | --- | --- | --- | --- |
+| SUPERADMIN / ADMIN_FACE | sí | sí | sí | sí |
+| RESPONSABLE_AREA / OPERADOR | sí | no | no | no |
+
+`GET /api/v1/faq/published` exige sesión y `faq:read`: proyecta solo preguntas activas de categorías FAQ activas con su versión **publicada, aprobada y vigente en SQL al instante de lectura**. No es una ruta pública, no expone versiones borrador, datos de autor/aprobador ni el catálogo administrativo. Las categorías FAQ son ajenas a `categories` de solicitudes y no tienen alcance por área en esta entrega.
+
+El resto de `/api/v1/faq` (categorías, preguntas, detalle con versiones y borradores) requiere `faq:manage`; aprobar requiere `faq:approve` y autor distinto, publicar requiere `faq:publish` y una versión aprobada vigente de la misma pregunta. Todas las mutaciones comprueban sesión, permiso y Origin, se ejecutan en transacción y guardan solo IDs/versión en auditoría; la UI oculta controles, pero no otorga permisos. El canal es exclusivamente `INTERNO`: no se concede publicación en Chatwoot ni hacia usuarios anónimos. Quiénes aprueban institucionalmente y las reglas de vigencia/retención requieren ratificación FACE antes de cualquier despliegue.

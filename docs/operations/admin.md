@@ -95,3 +95,11 @@ retención/circulación. Primera respuesta humana y casos fuera de plazo
 se muestran **no disponibles**: no se registran respuestas humanas
 verificables ni hay SLA/calendario ratificado; jamás presentar cero como
 si fuera medición. [Definiciones y límites del API](../api/README.md#indicadores-de-gestión--fase-5-exclusivamente-local).
+
+## FAQ interna — fase 6, solamente ensayos locales
+
+En `/administracion/faq`, SUPERADMIN y ADMIN_FACE pueden crear categorías FAQ (distintas de las categorías de solicitud), preguntas y versiones de respuesta en **texto plano**. No se crean preguntas ni aprobadores reales por semilla. Las categorías y preguntas inactivas se retiran de la consulta operativa sin borrar el historial. La pregunta, categoría y palabras clave dejan de ser editables cuando una respuesta ya fue aprobada; para corregir el contenido de una respuesta se crea otra versión.
+
+Para probar el ciclo con **dos cuentas ficticias activas**: una redacta la versión; otra cuenta administradora distinta la aprueba, con vigencia UTC opcional; luego se elige explícitamente la versión para publicar. Aprobar **no** publica y una versión nueva no sustituye la vigente automáticamente. Antes de publicar revisar la pregunta, el texto, la categoría, los extremos de vigencia y confirmar la operación. La fecha final es excluyente: una respuesta vencida desaparece de `/conocimiento` inmediatamente en la siguiente lectura aunque el estado administrativo siga `PUBLICADA`. Se puede despublicar sin borrar el historial ni los campos de autor/aprobador. Un 409 requiere recargar y revisar el estado; nunca reintentar a ciegas con otra versión.
+
+La publicación de esta fase sólo existe para usuarios internos autenticados; no hay sincronización con Chatwoot, acceso público, IA ni fuentes documentales. Los nombres de cuentas y la aprobación en ensayos locales **no** son autorización institucional. Antes de usar el módulo con datos reales FACE debe designar responsables/aprobadores, aprobar contenidos y canales, definir vigencia y retención, y resolver los bloqueos de infraestructura/seguridad. [Contrato FAQ](../api/README.md#faq--fase-6-exclusivamente-local).

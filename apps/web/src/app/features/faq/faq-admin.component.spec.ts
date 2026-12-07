@@ -163,4 +163,28 @@ describe('administración interna FAQ', () => {
     expect(fixture.componentInstance.questionForm.controls.question.value).toBe('¿Pregunta corregida?');
     http.verify();
   });
+
+  it('advierte al administrador que una versión publicada vencida ya no se sirve', () => {
+    const fixture = TestBed.createComponent(FaqAdminComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/faq/categories?page=1&limit=50&q=')
+      .flush({ items: [], total: 0, page: 1, limit: 50 });
+    http.expectOne('/api/v1/faq/questions?page=1&limit=20&q=')
+      .flush({ items: [], total: 0, page: 1, limit: 20 });
+    fixture.componentInstance.seleccionar('q');
+    http.expectOne('/api/v1/faq/questions/q').flush({
+      id: 'q', question: '¿Dónde consulto?', categoryId: 'c', keywords: [], status: 'PUBLICADA',
+      publicationChannel: 'INTERNO', active: true, publishedAnswerId: 'a',
+      answers: [{
+        id: 'a', version: 1, body: 'Respuesta histórica', authoredBy: 'autor',
+        authoredAt: '2020-01-01T12:00:00Z', approvedBy: 'revisor',
+        approvedAt: '2020-01-02T12:00:00Z', validFrom: null, validUntil: '2020-01-03T12:00:00Z',
+      }],
+    });
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Vencida: ya no se muestra en la consulta interna');
+    http.verify();
+  });
 });
