@@ -34,10 +34,10 @@
 
 **Interfaces:** produce `requests`, `request_history`, `request_counters`, con PK/FK/NOT NULL/CHECK/UNIQUE/índices de spec; TypeORM `RequestsHistoryMigration2026120700004`.
 
-- [ ] **Step 1: RED.** Crear test migración como `teams-categories-migration.spec.ts` con guard `VV_TEST_DATABASE_URL` para 127.0.0.1/vv_test. Tras `db.runMigrations()` verificar `to_regclass` de las tres tablas, `information_schema.columns` de `requests.version`, insertar dentro de transacción y hacer dos `INSERT` del mismo number esperando `23505`, luego `ROLLBACK` (sin borrar fixtures).
-- [ ] **Step 2: Ejecutar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- requests-migration` → RED tablas faltantes.
-- [ ] **Step 3: GREEN.** Migración SQL con `CREATE TABLE request_counters`, `requests`, `request_history`, FK RESTRICT, prioridad/estado/channel CHECK, `version >= 1`, numero único, índices área/estado/created_at, assigned_user, category y `(request_id,created_at,id)`; `down()` drop history, requests, counters solo. Agregar clase en array de `data-source.ts` sin tocar migraciones anteriores.
-- [ ] **Step 4: Ejecutar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- requests-migration`, `npm run lint` y `npm run build`; cada comando con exit 0. Commit `feat(database): persistir solicitudes e historial local`.
+- [x] **Step 1: RED.** Crear test migración como `teams-categories-migration.spec.ts` con guard `VV_TEST_DATABASE_URL` para 127.0.0.1/vv_test. Tras `db.runMigrations()` verificar `to_regclass` de las tres tablas, `information_schema.columns` de `requests.version`, insertar dentro de transacción y hacer dos `INSERT` del mismo number esperando `23505`, luego `ROLLBACK` (sin borrar fixtures).
+- [x] **Step 2: Ejecutar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- requests-migration` → RED tablas faltantes.
+- [x] **Step 3: GREEN.** Migración SQL con `CREATE TABLE request_counters`, `requests`, `request_history`, FK RESTRICT, prioridad/estado/channel CHECK, `version >= 1`, numero único, índices área/estado/created_at, assigned_user, category y `(request_id,created_at,id)`; `down()` drop history, requests, counters solo. Agregar clase en array de `data-source.ts` sin tocar migraciones anteriores.
+- [x] **Step 4: Ejecutar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- requests-migration`, `npm run lint` y `npm run build`; cada comando con exit 0. Commit `feat(database): persistir solicitudes e historial local`.
 
 ### Task 2: Alta manual, número y consultas con privacidad
 
