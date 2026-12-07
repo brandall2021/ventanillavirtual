@@ -26,20 +26,20 @@
 
 **Interfaces:** `FaqMigration2026120700006` crea `faq_categories`, `faq_questions`, `faq_answers` con FK compuesta `(faq_questions.id,published_answer_id)→(faq_answers.question_id,id)`, CHECK de `status='PUBLICADA' ↔ published_answer_id IS NOT NULL`, UNIQUE por `lower(name)` en categoría y `(question_id,version)` en respuestas. `down()` elimina FK primero y tablas en orden answers/questions/categories.
 
-- [ ] **Step 1: RED.** Crear prueba SQL real en `apps/api/test/faq-migration.spec.ts` con guard de host/path vv_test, `createDataSource(url).initialize()/runMigrations()`, `to_regclass` de tres tablas y QueryRunner transaccional con fixture propio. Tras insertar dos preguntas y una respuesta de la primera, comprobar rechazo `23503` al publicar segunda con respuesta ajena; `23514` si se marca PUBLICADA sin respuesta; rollback con SAVEPOINT y finalmente transacción completa:
+- [x] **Step 1: RED.** Crear prueba SQL real en `apps/api/test/faq-migration.spec.ts` con guard de host/path vv_test, `createDataSource(url).initialize()/runMigrations()`, `to_regclass` de tres tablas y QueryRunner transaccional con fixture propio. Tras insertar dos preguntas y una respuesta de la primera, comprobar rechazo `23503` al publicar segunda con respuesta ajena; `23514` si se marca PUBLICADA sin respuesta; rollback con SAVEPOINT y finalmente transacción completa:
 ```ts
 expect(tables.map((row: { name: string | null }) => row.name))
   .toEqual(['faq_categories', 'faq_questions', 'faq_answers']);
 await expect(tx.query("UPDATE faq_questions SET status='PUBLICADA', published_answer_id=$2 WHERE id=$1",
-  [otherQuestionId, answerId])).rejects.toMatchObject({ code: '23503' });
+  [otherQuestionId, answerId])).rejects.toMatchObject({ driverError: { code: '23503' } });
 ```
-- [ ] **Step 2: Ejecutar RED.** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- faq-migration` → tablas inexistentes.
-- [ ] **Step 3: GREEN.** SQL columnas/longitudes/CHECK/índices descritos en spec; crear preguntas antes que respuestas, agregar FK compuesta tras ambas; `approved_by` y `approved_at` deben ser ambos null o ambos no null; CHECK de rango de vigencia. Registrar migración explícitamente en data-source. `down()` solo tabla FAQ.
+- [x] **Step 2: Ejecutar RED.** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- faq-migration` → tablas inexistentes.
+- [x] **Step 3: GREEN.** SQL columnas/longitudes/CHECK/índices descritos en spec; crear preguntas antes que respuestas, agregar FK compuesta tras ambas; `approved_by` y `approved_at` deben ser ambos null o ambos no null; CHECK de rango de vigencia. Registrar migración explícitamente en data-source. `down()` solo tabla FAQ.
 ```sql
 ALTER TABLE faq_questions ADD CONSTRAINT faq_question_answer_fk
 FOREIGN KEY (id,published_answer_id) REFERENCES faq_answers(question_id,id) ON DELETE RESTRICT;
 ```
-- [ ] **Step 4: Verificar.** Prueba dirigida, API completa, `npm run lint`, `npm run build`, `git diff --check`; commit `feat(database): persistir FAQ y versiones de respuesta`.
+- [x] **Step 4: Verificar.** Prueba dirigida, API completa, `npm run lint`, `npm run build`, `git diff --check`; commit `feat(database): persistir FAQ y versiones de respuesta`.
 
 ### Task 2: Catálogo y preguntas con permiso de administración
 
