@@ -1,4 +1,4 @@
-# Modelo ER — fases 1 a 3
+# Modelo ER — fases 1 a 4 (fase 4 solo local)
 
 ```text
 users (id UUID PK, email UNIQUE, first_name NULL, last_name NULL,
@@ -15,16 +15,25 @@ users (id UUID PK, email UNIQUE, first_name NULL, last_name NULL,
              description NULL, suggested_department_id FK departments NULL,
              default_priority, active, created_at, updated_at)
  request_counters (year integer PK, last_value bigint NOT NULL)
- requests (id UUID PK, number UNIQUE, title, description, contact_name NULL,
+  requests (id UUID PK, number UNIQUE, title, description, contact_name NULL,
            contact_email NULL, channel NULL, category_id FK categories NULL,
            department_id FK departments NOT NULL, assigned_user_id FK users NULL,
            priority, status, resolution NULL, closure_reason NULL,
            closed_by FK users NULL, created_by FK users NOT NULL,
            created_at, updated_at, closed_at NULL, version >= 1)
-   └──< request_history (id UUID PK, request_id FK requests, actor_user_id FK users,
+    └──< request_history (id UUID PK, request_id FK requests, actor_user_id FK users,
                         action, from_status, to_status, from_department_id,
                         to_department_id, from_assignee_id, to_assignee_id,
-                        detail NULL, created_at)
+                         detail NULL, created_at)
+    └──< request_conversations (id UUID PK, request_id FK requests,
+                                account_id + display_id FK chatwoot_conversations,
+                                created_by FK users, created_at,
+                                UNIQUE(request_id,account_id,display_id))
+  chatwoot_conversations (account_id bigint + display_id bigint PK,
+                          external_status NULL, inbox_id NULL, last_external_at NULL, updated_at)
+  chatwoot_deliveries (id UUID PK, account_id bigint, delivery_key char(64),
+                      event, display_id bigint, received_at, processed_at NULL,
+                      UNIQUE(account_id,delivery_key))
 ```
 
 Cada `created_at` y `expires_at` es `timestamptz` UTC. La sesión almacena **solo SHA-256 del token aleatorio**; nunca contraseña ni token opaco en claro. El bootstrap escribe `BOOTSTRAP_SUPERADMIN` con actor. La membresía en área se verifica en BD en cada request; roles y permisos son independientes de la visibilidad de la interfaz.
@@ -42,4 +51,4 @@ membresías y rol insertan auditoría en la misma transacción, solo con IDs.
 
 `RequestsHistoryMigration2026120700004` agrega solicitud, historial y contador anual; la numeración se reserva con upsert transaccional por año civil de `America/Argentina/Tucuman`, nunca con `MAX(number)+1`. Cada escritura de solicitud incrementa `version`, agrega un evento de negocio y un audit con `requestId` únicamente en la misma transacción; `detail` del historial puede contener motivos/notas y requiere autorización de área. `created_at`, `updated_at` y `closed_at` son `timestamptz` (instantes UTC, mostrados en Tucumán). No se guarda DNI ni teléfono. Cierres anteriores permanecen en historial al reabrir, aunque se vacíen los campos de cierre actuales.
 
-No existen todavía tablas de FAQ ni vínculos con conversaciones: fase 4 podría vincular 0..N conversaciones por solicitud tras acordar el contrato oficial. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes.
+`ChatwootLinksMigration2026120700005` incorpora vínculos 0..N por solicitud y N..M global entre solicitudes y conversaciones; `display_id` solo es identificador visible dentro de `account_id`, no PK interno de Chatwoot. Caché y recibos solo tienen metadatos mínimos; `delivery_key` es HMAC del ID de entrega o del cuerpo firmado, nunca payload crudo. Un webhook no crea solicitudes, no añade `request_history` ni cambia `requests.status`. No hay baja de vínculos en esta fase. La retención de recibos requiere decisión institucional. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes, adjuntos o contactos. No existen todavía tablas de FAQ.

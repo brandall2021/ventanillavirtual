@@ -1,4 +1,4 @@
-# Autorización — fases 1 a 3
+# Autorización — fases 1 a 4 (fase 4 solo local)
 
 `SessionGuard` valida una sesión activa en PostgreSQL. `AccessGuard` deniega si
 falta permiso o contexto; no se confía en la UI. `@RequirePermission` define la
@@ -62,3 +62,9 @@ técnicos no registran notas, motivos, contacto ni descripción.
 
 Esta matriz, los estados y las reglas de cierre son **supuestos locales**:
 FACE debe ratificarlos junto a privacidad y retención antes del piloto.
+
+## Referencias Chatwoot
+
+`GET /requests/:id/conversations` requiere sesión, `requests:read` y permiso sobre el área **actual** de la solicitud. `POST` requiere `requests:manage`, Origin permitido y una versión vigente, que se revalida bajo lock después de consultar la API remota. Admin global o responsable de área activa pueden vincular; operador puede leer en área propia, pero no vincular. Al derivar, el área anterior pierde acceso incluso a los enlaces; la UI limpia las referencias si la lectura pierde autorización. Nunca se decide autorización a partir del estado externo ni del permiso coarse sin área.
+
+Solo el endpoint de recepción `/api/v1/integrations/chatwoot/webhook` es público sin cookie/Origin: exige secreto configurado, HMAC del **body crudo**, timestamp fresco y cuenta permitida antes de procesar. Su recibo durable no crea permisos, solicitudes, historial ni cambios de estado local; los mensajes y contactos del payload se descartan.

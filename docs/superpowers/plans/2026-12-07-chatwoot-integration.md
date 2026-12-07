@@ -94,7 +94,7 @@ expect(tables.map((row) => row.name)).toEqual(['request_conversations', 'chatwoo
 
 **Interfaces:** fuentes contrato versionado, flags deshabilitados por defecto, bootstrap de webhook **manual y autorizado** (fuera de esta fase), runbook de 503/rotación sin revelar token, retención pendiente, no automatismos ni deploy.
 
-- [ ] **Step 1:** Comprobar spec AC09–AC11 frente a endpoints y test de privacidad con payload inesperado; escribir RED previo a cualquier corrección. No declarar producción lista.
-- [ ] **Step 2:** Documentar ER, ACL, contrato webhook/limitaciones de idempotencia, API/scope, integración deshabilitada si faltan credenciales, operaciones/rollback y decisiones FACE pendientes. `.env.example` solo nombres de variables (sin IDs/secrets reales).
-- [ ] **Step 3:** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`, `npm audit --omit=dev` (reportar hallazgos). Migración run→revert→run solo en `vv_ops_verify` después de comprobar 0 filas en todas sus tablas, preservando tablas anteriores.
-- [ ] **Step 4:** commit `docs(chatwoot): documentar integración local y límites operativos`; informar verificación y bloqueos, sin push ni deploy automáticos.
+- [x] **Step 1:** Comprobar spec AC09–AC11 frente a endpoints y test de privacidad con payload inesperado; escribir RED previo a cualquier corrección. No declarar producción lista.
+- [x] **Step 2:** Documentar ER, ACL, contrato webhook/limitaciones de idempotencia, API/scope, integración deshabilitada si faltan credenciales, operaciones/rollback y decisiones FACE pendientes. `.env.example` solo nombres de variables (sin IDs/secrets reales).
+- [x] **Step 3:** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test`, `npm run lint`, `npm run build`, `git diff --check`, `npm audit --omit=dev` (reportar hallazgos). Migración run→revert→run solo en `vv_ops_verify` después de comprobar 0 filas en todas sus tablas, preservando tablas anteriores.
+- [x] **Step 4:** commit `docs(chatwoot): documentar integración local y límites operativos`; informar verificación y bloqueos, sin push ni deploy automáticos.

@@ -1,4 +1,4 @@
-# Operador — fase 3 local
+# Operador — fases 3 y 4 locales
 
 El operador puede ingresar, consultar **Mi sesión** y cerrar sesión; en
 `/solicitudes` ve la bandeja de sus áreas activas, incluidas solicitudes
@@ -12,8 +12,6 @@ son restringidos. Si una solicitud se deriva fuera de su área, pierde
 acceso a ella. Un conflicto 409 de versión requiere recargar y revisar
 el estado antes de volver a actuar.
 
-Estos permisos y estados son supuestos de desarrollo local sin validación
-institucional. No hay integración ni respuesta a conversaciones desde este
-panel: la atención de chats continúa en Chatwoot sin modificarlo.
+En fase 4 local el detalle puede mostrar referencias mínimas a conversaciones externas (cuenta, número visible y último estado conocido), **no** mensajes ni contactos de Chatwoot. El operador puede verlas solo mientras conserve acceso al área actual, pero no puede añadir vínculos ni enviar respuestas desde este panel. Una falla de la API externa no impide consultar solicitudes locales; el último estado externo no autoriza cerrar solicitudes. Estos permisos y estados son supuestos de desarrollo local sin validación institucional; la atención de chats continúa en Chatwoot sin modificarlo.
 
 Si el acceso falla, verificar que el usuario esté activo y que un administrador institucional haya asignado rol y membresía en la base del panel. No compartir cookies, contraseñas ni datos de estudiantes por soporte; cerrar sesión en dispositivos compartidos.
