@@ -7,6 +7,9 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent) },
   { path: '', canActivate: [authGuard], loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
+      { path: 'solicitudes', loadComponent: () => import('./features/requests/requests-list.component').then((m) => m.RequestsListComponent) },
+      { path: 'solicitudes/nueva', loadComponent: () => import('./features/requests/request-create.component').then((m) => m.RequestCreateComponent) },
+      { path: 'solicitudes/:id', loadComponent: () => import('./features/requests/request-detail.component').then((m) => m.RequestDetailComponent) },
       { path: 'administracion/usuarios', canActivate: [adminGuard],
         loadComponent: () => import('./features/admin/users.component').then((m) => m.UsersComponent) },
       { path: 'administracion/areas', canActivate: [adminGuard],

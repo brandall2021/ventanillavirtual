@@ -41,4 +41,21 @@ describe('panel de sesión', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Administrar usuarios');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Administrar áreas');
   });
+
+  it('ofrece bandeja y alta a operadores sin mostrar administración', () => {
+    TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    TestBed.inject(AuthService).currentUser.set({
+      id: 'operador', email: 'operador@example.invalid', roles: ['OPERADOR'],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a'))
+      .map((link) => link.getAttribute('href'));
+    expect(links).toContain('/solicitudes');
+    expect(links).toContain('/solicitudes/nueva');
+    expect(links).not.toContain('/administracion/usuarios');
+  });
 });

@@ -78,10 +78,10 @@
 
 **Interfaces:** `RequestService` HttpClient con `withCredentials:true`, métodos list/get/history/options/create/assign/derive/status/priority/note. Angular form envía `version`, usa zona `America/Argentina/Tucuman`; sin Chatwoot/adjuntos/SLA.
 
-- [ ] **Step 1: RED.** Component specs con HttpTestingController: `/solicitudes` carga lista con cookies, filtros/carrera HTTP (respuesta vieja no pisa nueva), sin contacto en tarjeta; `/solicitudes/nueva` formulario título/descripcion/área y POST, error 409 conserva campos; `/solicitudes/:id` detalle+historial y acción con version, error 409 ofrece recarga, menú no muestra acciones no autorizadas. Test ruta `authGuard` y nav según rol.
-- [ ] **Step 2: Ejecutar** `npm test -w apps/web` → RED componentes inexistentes.
-- [ ] **Step 3: GREEN.** Servicio typed, rutas hijas lazy de Shell, links visibles si rol requests:read, formularios Material accesibles/responsive según identidad actual. `GET /requests/options` para áreas/categorías/operadores; nunca depender de GET admin categories. Filtros paginados, estados loading/vacío/error/reintentar; acciones confirmadas (cerrar/reabrir/derivar), explicación de conflicto y `reload`; fechas zona Tucumán con Intl o DatePipe timezone. Invalidar respuestas antiguas al cambiar solicitud/búsqueda.
-- [ ] **Step 4: `npm test -w apps/web`, `npm run lint && npm run build`**, commit `feat(web): gestionar bandeja y seguimiento de solicitudes`.
+- [x] **Step 1: RED.** Component specs con HttpTestingController: `/solicitudes` carga lista con cookies, filtros/carrera HTTP (respuesta vieja no pisa nueva), sin contacto en tarjeta; `/solicitudes/nueva` formulario título/descripcion/área y POST, error 409 conserva campos; `/solicitudes/:id` detalle+historial y acción con version, error 409 ofrece recarga, menú no muestra acciones no autorizadas. Test ruta `authGuard` y nav según rol.
+- [x] **Step 2: Ejecutar** `npm test -w apps/web` → RED componentes inexistentes.
+- [x] **Step 3: GREEN.** Servicio typed, rutas hijas lazy de Shell, links visibles si rol requests:read, formularios Material accesibles/responsive según identidad actual. `GET /requests/options` para áreas/categorías/operadores; nunca depender de GET admin categories. Filtros paginados, estados loading/vacío/error/reintentar; acciones confirmadas (cerrar/reabrir/derivar), explicación de conflicto y `reload`; fechas zona Tucumán con Intl o DatePipe timezone. Invalidar respuestas antiguas al cambiar solicitud/búsqueda.
+- [x] **Step 4: `npm test -w apps/web`, `npm run lint && npm run build`**, commit `feat(web): gestionar bandeja y seguimiento de solicitudes`.
 
 ### Task 6: Operaciones y verificación integral
 

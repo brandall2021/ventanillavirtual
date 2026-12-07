@@ -13,6 +13,12 @@ import { AuthService } from '../core/auth.service';
         <a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true">V·V</span><span>Ventanilla Virtual <small>FACE · UNT</small></span></a>
         <button mat-button type="button" aria-label="Cerrar sesión" (click)="salir()" [disabled]="loading()">Cerrar sesión</button>
       </header>
+      @if (puedeVerSolicitudes()) {
+        <nav class="requests-nav" aria-label="Solicitudes">
+          <a mat-button routerLink="/solicitudes">Bandeja de solicitudes</a>
+          <a mat-button routerLink="/solicitudes/nueva">Nueva solicitud</a>
+        </nav>
+      }
       @if (esAdmin()) {
         <nav class="admin-nav" aria-label="Administración">
           <a mat-button routerLink="/administracion/usuarios">Administrar usuarios</a>
@@ -33,7 +39,7 @@ import { AuthService } from '../core/auth.service';
           } @else {
             <p>Verificando sesión…</p>
           }
-          <p class="footnote">Las funciones de atención y solicitudes se habilitarán en las próximas etapas.</p>
+          <p class="footnote">Usá la bandeja para consultar las solicitudes de las áreas a las que tenés acceso.</p>
         }
         @if (error()) { <p role="alert" class="error">No se pudo cerrar la sesión. Intentá nuevamente.</p> }
         <router-outlet />
@@ -48,7 +54,8 @@ import { AuthService } from '../core/auth.service';
     .brand { display:flex; align-items:center; gap:18px; font:normal 1.25rem Georgia,serif; color:inherit; text-decoration:none; }
     .brand small { display:block; font:700 .65rem Arial,sans-serif; letter-spacing:.14em; margin-top:5px; }
     .brand-mark { display:grid; place-items:center; width:40px; height:40px; background:#163a50; color:#fff; font-size:1rem; }
-    .admin-nav { padding:12px clamp(24px,5vw,80px); background:#e8f2f4; display:flex; gap:12px; flex-wrap:wrap; }
+    .admin-nav,.requests-nav { padding:12px clamp(24px,5vw,80px); background:#e8f2f4; display:flex; gap:12px; flex-wrap:wrap; }
+    .requests-nav{background:#163a50}.requests-nav a{color:#fff}
     main { max-width:1160px; margin:0 auto; padding:clamp(44px,8vw,90px) 24px; }
     .eyebrow, .label { text-transform:uppercase; color:#257b86; font-weight:700; letter-spacing:.12em; font-size:.72rem; }
     h1 { font:normal clamp(2.8rem,5vw,4.8rem) Georgia,serif; letter-spacing:-.05em; margin:12px 0 54px; }
@@ -68,6 +75,10 @@ export class ShellComponent {
   readonly loading = signal(false);
   esAdmin(): boolean {
     return this.auth.currentUser()?.roles?.some((role) => role === 'SUPERADMIN' || role === 'ADMIN_FACE') ?? false;
+  }
+  puedeVerSolicitudes(): boolean {
+    return this.auth.currentUser()?.roles?.some((role) =>
+      ['SUPERADMIN','ADMIN_FACE','RESPONSABLE_AREA','OPERADOR'].includes(role)) ?? false;
   }
 
   salir(): void {
