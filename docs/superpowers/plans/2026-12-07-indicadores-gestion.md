@@ -69,19 +69,19 @@ FROM visible r;
 
 **Interfaces:** `DashboardService.export(actorId,query)` comparte cálculo con Task2 dentro de la **misma transacción** de lectura (`REPEATABLE READ`; para export, no READ ONLY porque escribe audit), registra `DATA_EXPORTED` con metadata de IDs/filtros seguros, retorna bytes CSV solo después de commit del audit. GET `/api/v1/dashboard/export`, `dashboard:export`, cabeceras `text/csv; charset=utf-8`, private no-store.
 
-- [ ] **Step 1: RED**. Responsable área B 403, operador 403; admin CSV métricas+dimensiones sin title/contactEmail/description/nota, fórmula categoria o área con nombre `=1+1` escapada; audit solo IDs+período; trigger transitorio DB provoca error audit → HTTP 500 genérico sin CSV ni logs PII, rollback y limpiar trigger en finally.
+- [x] **Step 1: RED**. Responsable área B 403, operador 403; admin CSV métricas+dimensiones sin title/contactEmail/description/nota, fórmula categoria o área con nombre `=1+1` escapada; audit solo IDs+período; trigger transitorio DB provoca error audit → HTTP 500 genérico sin CSV ni logs PII, rollback y limpiar trigger en finally.
 ```ts
 expect(csv.text).not.toContain('CONTACTO_PRIVADO_TEST');
 expect(csv.text).toContain("'=1+1");
 expect(log.metadata).toEqual({departmentId: areaA, from: start, to: end});
 ```
-- [ ] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- dashboard-export` → falta ruta.
-- [ ] **Step 3: GREEN**. Extraer `calculateWithinRunner(runner,actorId,normalizedQuery)` de report para reusar en export sin abrir otra transacción; serializador de celdas CSV protege prefijos peligrosos tras espacios iniciales, comillas y CR/LF; filas agregadas con cabecera estática, ninguna fila request. Insert audit en el runner antes de commit y antes de retornar; excepciones SQL inesperadas → InternalServerErrorException sin causa/SQL/body en logs. Mantener ACL y snapshot mismos que dashboard.
+- [x] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- dashboard-export` → falta ruta.
+- [x] **Step 3: GREEN**. Extraer `calculateWithinRunner(runner,actorId,normalizedQuery)` de report para reusar en export sin abrir otra transacción; serializador de celdas CSV protege prefijos peligrosos tras espacios iniciales, comillas y CR/LF; filas agregadas con cabecera estática, ninguna fila request. Insert audit en el runner antes de commit y antes de retornar; excepciones SQL inesperadas → InternalServerErrorException sin causa/SQL/body en logs. Mantener ACL y snapshot mismos que dashboard.
 ```ts
 const safe = /^[\s]*[=+\-@]/u.test(value) ? `'${value}` : value;
 return `"${safe.replace(/"/g, '""')}"`;
 ```
-- [ ] **Step 4: Verificar y commit** pruebas dirigidas/full API, lint/build, diff check; commit `feat(dashboard): exportar indicadores agregados con auditoría`.
+- [x] **Step 4: Verificar y commit** pruebas dirigidas/full API, lint/build, diff check; commit `feat(dashboard): exportar indicadores agregados con auditoría`.
 
 ### Task 4: Pantalla Angular de indicadores
 

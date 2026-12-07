@@ -1,7 +1,8 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, HttpException, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { QueryRunner } from 'typeorm';
 import { DatabaseService } from '../database/database.service';
 import { DashboardFilters } from './dashboard.dto';
+import { dashboardCsv } from './dashboard.csv';
 
 @Injectable()
 export class DashboardService {
@@ -23,11 +24,7 @@ export class DashboardService {
     return global;
   }
 
-  async report(actorId: string, filters: DashboardFilters) {
-    const runner = this.database.connection().createQueryRunner();
-    await runner.connect(); await runner.startTransaction('REPEATABLE READ');
-    try {
-      await runner.query('SET TRANSACTION READ ONLY');
+  private async calculateWithinRunner(runner: QueryRunner, actorId: string, filters: DashboardFilters) {
       const global = await this.scope(runner, actorId, filters.departmentId);
       const params: (string | number)[] = global ? [] : [actorId];
       let where = global ? 'true' : `d.active=true AND EXISTS
@@ -105,7 +102,6 @@ export class DashboardService {
          FROM visible v WHERE ${open} ORDER BY v.created_at ASC,v.id ASC LIMIT 10`,params.slice(0,-2));
       const [clock]: {generated_at:Date}[] = await runner.query(
         'SELECT transaction_timestamp() AS generated_at');
-      await runner.commitTransaction();
       const reopenedRequests = Number(row?.reopened_requests ?? 0);
       const closedRequests = Number(row?.closed_requests ?? 0);
       return {
@@ -124,8 +120,43 @@ export class DashboardService {
         trend,byChannel:channels,byCategory:categories,byDepartment:departments,
         oldestOpen:oldest,
       };
+  }
+
+  async report(actorId: string, filters: DashboardFilters) {
+    const runner = this.database.connection().createQueryRunner();
+    await runner.connect(); await runner.startTransaction('REPEATABLE READ');
+    try {
+      await runner.query('SET TRANSACTION READ ONLY');
+      const data = await this.calculateWithinRunner(runner, actorId, filters);
+      await runner.commitTransaction();
+      return data;
     } catch (error) {
-      await runner.rollbackTransaction(); throw error;
+      await runner.rollbackTransaction();
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('No se pudo calcular el tablero');
+    } finally { await runner.release(); }
+  }
+
+  async export(actorId: string, filters: DashboardFilters): Promise<string> {
+    const runner = this.database.connection().createQueryRunner();
+    await runner.connect(); await runner.startTransaction('REPEATABLE READ');
+    try {
+      const data = await this.calculateWithinRunner(runner, actorId, filters);
+      await runner.query('INSERT INTO audit_logs(actor_user_id,action,metadata) VALUES($1,$2,$3)',[
+        actorId,'DATA_EXPORTED',JSON.stringify({
+          ...(filters.departmentId ? {departmentId:filters.departmentId} : {}),
+          ...(filters.categoryId ? {categoryId:filters.categoryId} : {}),
+          ...(filters.assignedUserId ? {assignedUserId:filters.assignedUserId} : {}),
+          ...(filters.channel ? {channel:filters.channel} : {}),
+          from:filters.from,to:filters.to,
+        }),
+      ]);
+      await runner.commitTransaction();
+      return dashboardCsv(data);
+    } catch (error) {
+      if (runner.isTransactionActive) await runner.rollbackTransaction();
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('No se pudo exportar el tablero');
     } finally { await runner.release(); }
   }
 
