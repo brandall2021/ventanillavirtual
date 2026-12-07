@@ -14,9 +14,10 @@ import { CategoriesController } from './categories/categories.controller';
 import { CategoriesService } from './categories/categories.service';
 import { RequestsController } from './requests/requests.controller';
 import { RequestsService } from './requests/requests.service';
+import { ChatwootModule } from './chatwoot/chatwoot.module';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, ChatwootModule],
   controllers: [HealthController, DepartmentsController, UsersController, TeamsController, CategoriesController, RequestsController],
   providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService, UsersService, TeamsService, CategoriesService, RequestsService],
 })
