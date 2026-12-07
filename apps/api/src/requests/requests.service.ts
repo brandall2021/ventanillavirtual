@@ -2,7 +2,8 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { QueryFailedError } from 'typeorm';
 import { ScopeService } from '../access/scope.service';
 import { DatabaseService } from '../database/database.service';
-import { CreateRequestDto } from './requests.dto';
+import { AssignRequestDto, CreateRequestDto, DeriveRequestDto, NoteRequestDto, PriorityRequestDto, StatusRequestDto } from './requests.dto';
+import { allowedTransition, OPEN_STATUSES, RequestStatus } from './request-transitions';
 
 export type RequestRow = {
   id: string; number: string; title: string; description: string; contact_name: string | null;
@@ -16,6 +17,9 @@ type RequestFilters = {
   number?: string; departmentId?: string; categoryId?: string; assignedUserId?: string;
   status?: string; priority?: string; channel?: string; unassigned?: string; from?: string; to?: string;
 };
+
+type Action = 'assign' | 'derive' | 'status' | 'priority' | 'notes';
+type ActionInput = AssignRequestDto | DeriveRequestDto | StatusRequestDto | PriorityRequestDto | NoteRequestDto;
 
 const detail = (row: RequestRow) => ({
   id: row.id, number: row.number, title: row.title, description: row.description,
@@ -209,5 +213,121 @@ export class RequestsService {
     );
     return { departments, categories, operators: operators.map((row) =>
       ({ id: row.id, name: row.name, departmentId: row.department_id })) };
+  }
+
+  async apply(actorId: string, id: string, action: Action, input: ActionInput) {
+    const runner = this.database.connection().createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+    try {
+      const rows: RequestRow[] = await runner.query('SELECT * FROM requests WHERE id=$1 FOR UPDATE', [id]);
+      const current = rows[0];
+      if (!current) throw new NotFoundException('Solicitud no encontrada');
+      if (!await this.scope.allowed(actorId, 'requests:read', current.department_id)) throw new ForbiddenException();
+      const manages = await this.scope.allowed(actorId, 'requests:manage', current.department_id);
+      const works = await this.scope.allowed(actorId, 'requests:work', current.department_id);
+      if (!manages && !(works && current.assigned_user_id === actorId && ['status', 'notes'].includes(action))) {
+        throw new ForbiddenException();
+      }
+      if (current.version !== input.version) throw new ConflictException('Versión obsoleta; recargá la solicitud');
+      const changes: string[] = ['version=version+1', 'updated_at=now()'];
+      const values: (string | null)[] = [id];
+      const set = (column: string, value: string | null) => {
+        values.push(value);
+        changes.push(`${column}=$${values.length}`);
+      };
+      let event: string;
+      let extra: string | null = null;
+      let toDepartment: string | null = null;
+      let toAssignee: string | null = null;
+      let toStatus: string | null = null;
+      if (action === 'assign') {
+        const target = (input as AssignRequestDto).assignedUserId;
+        if (!OPEN_STATUSES.includes(current.status as typeof OPEN_STATUSES[number]) ||
+          target === current.assigned_user_id) throw new ConflictException('Asignación no permitida');
+        if (target) {
+          const eligible: { id: string }[] = await runner.query(
+            `SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id
+             JOIN roles role ON role.id=ur.role_id AND role.code='OPERADOR'
+             JOIN user_departments ud ON ud.user_id=u.id AND ud.department_id=$2
+             JOIN departments d ON d.id=ud.department_id AND d.active=true
+             WHERE u.id=$1 AND u.active=true FOR SHARE OF u,d`, [target, current.department_id],
+          );
+          if (!eligible[0]) throw new ConflictException('Operador inactivo o fuera del área');
+        }
+        set('assigned_user_id', target);
+        event = 'ASSIGNED'; toAssignee = target;
+      } else if (action === 'derive') {
+        const data = input as DeriveRequestDto;
+        if (!data.reason.trim()) throw new BadRequestException('Motivo obligatorio');
+        if (!OPEN_STATUSES.includes(current.status as typeof OPEN_STATUSES[number]) ||
+          current.status === 'DERIVADA' || data.departmentId === current.department_id) {
+          throw new ConflictException('Derivación no permitida');
+        }
+        const destination: { id: string }[] = await runner.query(
+          'SELECT id FROM departments WHERE id=$1 AND active=true FOR SHARE', [data.departmentId],
+        );
+        if (!destination[0]) throw new ConflictException('Área de destino no disponible');
+        set('department_id', data.departmentId); set('assigned_user_id', null); set('status', 'DERIVADA');
+        event = 'DERIVED'; extra = data.reason.trim(); toDepartment = data.departmentId; toStatus = 'DERIVADA';
+      } else if (action === 'status') {
+        const data = input as StatusRequestDto;
+        if (!allowedTransition(current.status as RequestStatus, data.status)) {
+          throw new ConflictException('Transición de estado no permitida');
+        }
+        if ((data.status === 'CERRADA' || data.status === 'REABIERTA') && !manages) throw new ForbiddenException();
+        if ((data.status === 'CERRADA' || data.status === 'REABIERTA') && !data.reason?.trim()) {
+          throw new BadRequestException('Motivo obligatorio');
+        }
+        if (data.status === 'RESUELTA' && !data.resolution?.trim()) throw new BadRequestException('Resultado obligatorio');
+        set('status', data.status); toStatus = data.status;
+        event = data.status === 'CERRADA' ? 'CLOSED' : data.status === 'REABIERTA' ? 'REOPENED' : 'STATUS_CHANGED';
+        extra = data.status === 'RESUELTA' ? data.resolution!.trim() : data.reason?.trim() ?? null;
+        if (data.status === 'RESUELTA') set('resolution', data.resolution!.trim());
+        if (data.status === 'CERRADA') {
+          set('closure_reason', data.reason!.trim()); set('closed_by', actorId);
+          changes.push('closed_at=now()');
+        }
+        if (data.status === 'REABIERTA') {
+          set('closure_reason', null); set('closed_by', null); set('resolution', null);
+          changes.push('closed_at=NULL');
+        }
+      } else if (action === 'priority') {
+        const data = input as PriorityRequestDto;
+        if (!OPEN_STATUSES.includes(current.status as typeof OPEN_STATUSES[number]) ||
+          current.priority === data.priority) throw new ConflictException('Prioridad no modificable');
+        set('priority', data.priority); event = 'PRIORITY_CHANGED';
+      } else {
+        const data = input as NoteRequestDto;
+        if (current.status === 'CERRADA' || !data.text.trim()) {
+          throw current.status === 'CERRADA'
+            ? new ConflictException('Solicitud cerrada') : new BadRequestException('Nota vacía');
+        }
+        extra = data.text.trim(); event = 'NOTE_ADDED';
+      }
+      const [updated]: [RequestRow[], number] = await runner.query(
+        `UPDATE requests SET ${changes.join(',')} WHERE id=$1 RETURNING *`, values,
+      );
+      await runner.query(
+        `INSERT INTO request_history(request_id,actor_user_id,action,from_status,to_status,
+          from_department_id,to_department_id,from_assignee_id,to_assignee_id,detail)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [id, actorId, event, current.status, toStatus, current.department_id, toDepartment,
+          current.assigned_user_id, toAssignee, extra],
+      );
+      await runner.query('INSERT INTO audit_logs(actor_user_id,action,metadata) VALUES($1,$2,$3)',
+        [actorId, `REQUEST_${event}`, JSON.stringify({ requestId: id })]);
+      await runner.commitTransaction();
+      return detail(updated[0]!);
+    } catch (error) {
+      await runner.rollbackTransaction();
+      if (error instanceof QueryFailedError &&
+        ['23503', '23505', '23514'].includes((error.driverError as { code?: string }).code ?? '')) {
+        throw new ConflictException('El estado o recurso relacionado dejó de estar disponible');
+      }
+      throw error;
+    } finally {
+      await runner.release();
+    }
   }
 }

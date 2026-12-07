@@ -4,7 +4,7 @@ import { AccessGuard } from '../access/access.guard';
 import { RequirePermission } from '../access/permissions';
 import { OriginGuard } from '../auth/origin.guard';
 import { AuthenticatedRequest, SessionGuard } from '../auth/session.guard';
-import { CHANNELS, CreateRequestDto, PRIORITIES, STATUSES } from './requests.dto';
+import { AssignRequestDto, CHANNELS, CreateRequestDto, DeriveRequestDto, NoteRequestDto, PRIORITIES, PriorityRequestDto, STATUSES, StatusRequestDto } from './requests.dto';
 import { RequestsService } from './requests.service';
 
 function isUtcInstant(value: string): boolean {
@@ -70,5 +70,45 @@ export class RequestsController {
   create(@Req() req: AuthenticatedRequest,
     @Body(new ValidationPipe({ expectedType: CreateRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: CreateRequestDto) {
     return this.requests.create(req.sessionUser!.id, data);
+  }
+
+  @Post(':id/assign')
+  @RequirePermission('requests:manage')
+  @UseGuards(OriginGuard)
+  assign(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ValidationPipe({ expectedType: AssignRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: AssignRequestDto) {
+    return this.requests.apply(req.sessionUser!.id, id, 'assign', data);
+  }
+
+  @Post(':id/derive')
+  @RequirePermission('requests:manage')
+  @UseGuards(OriginGuard)
+  derive(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ValidationPipe({ expectedType: DeriveRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: DeriveRequestDto) {
+    return this.requests.apply(req.sessionUser!.id, id, 'derive', data);
+  }
+
+  @Post(':id/status')
+  @RequirePermission('requests:read')
+  @UseGuards(OriginGuard)
+  status(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ValidationPipe({ expectedType: StatusRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: StatusRequestDto) {
+    return this.requests.apply(req.sessionUser!.id, id, 'status', data);
+  }
+
+  @Post(':id/priority')
+  @RequirePermission('requests:manage')
+  @UseGuards(OriginGuard)
+  priority(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ValidationPipe({ expectedType: PriorityRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: PriorityRequestDto) {
+    return this.requests.apply(req.sessionUser!.id, id, 'priority', data);
+  }
+
+  @Post(':id/notes')
+  @RequirePermission('requests:read')
+  @UseGuards(OriginGuard)
+  notes(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ValidationPipe({ expectedType: NoteRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: NoteRequestDto) {
+    return this.requests.apply(req.sessionUser!.id, id, 'notes', data);
   }
 }
