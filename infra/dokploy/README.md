@@ -18,10 +18,13 @@ el verificador usa exclusivamente credenciales ficticias locales y no imprime el
 Compose renderizado. No guardar credenciales en este repositorio.
 
 **No cambiar a `true` tal como está:** Traefik no llega a una web que solo está
-en la red Docker `private` interna. Durante el preflight remoto se debe
-demostrar un camino seguro desde el proxy hasta **solo la web**, sin conectar
-API ni PostgreSQL a redes compartidas con Chatwoot. Se debe comprobar el
-aislamiento en el Compose final generado por Dokploy, no solo en este archivo.
+en la red Docker `private` interna. [Isolated Deployments](../../docs/deployment/staging.md)
+añade otra red propia **a los tres servicios** y conecta allí Traefik:
+no expone por sí solo API ni PostgreSQL, pero la vista previa debe confirmar
+que **solo web** tiene router, y que la red no se comparte con Chatwoot.
+Puede requerirse seleccionar la red de Traefik en el label de web para
+evitar que el proxy elija `private`. No activar el router antes de comprobar
+el Compose efectivo y la conectividad del proxy.
 Dokploy documenta que los dominios gratuitos `sslip.io` son HTTP; el router
 propuesto con ACME es una hipótesis aún sin verificar. Si el certificado no
 valida frente a una CA confiable, **no activar la exposición**, no usar

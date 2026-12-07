@@ -106,9 +106,9 @@
 
 **Interfaces:** runbook con resultados observados (sin IDs de proyectos ajenos, secrets ni URLs privadas), dominio esperado, controles de red, certificados, Git privado y checkpoints.
 
-- [ ] **Step 1:** Verificar por lectura que el DNS actual del host Dokploy coincide con `200.58.102.223` y que el hostname elegido resuelve igual. Consultar permisos/versiones de Dokploy, recursos existentes y preview Compose/soporte de Isolated Deployments sin crear nada. No leer env ni ficheros de Chatwoot.
-- [ ] **Step 2:** Verificar en documentación oficial y configuración disponible si el router Compose puede combinar certificado ACME individual para `sslip.io` + BasicAuth y red aislada; confirmar que se puede acceder al repo Git privado desde un proyecto NUEVO, sin copiar tokens ajenos.
-- [ ] **Step 3:** Documentar resultados, punto de detención si no hay TLS válido, red aislada o acceso Git; usar dominio institucional aprobado como alternativa solo después de autorización expresa. Commit `docs(deployment): registrar preflight de staging`.
+- [x] **Step 1:** Verificar por lectura que el DNS actual del host Dokploy coincide con `200.58.102.223` y que el hostname elegido resuelve igual. Consultar recursos existentes y soporte documental de Isolated Deployments sin crear nada. Permisos específicos/versiones y Preview Compose de un recurso nuevo **no pueden acreditarse antes de crearlo**: documentarlos como gate de Task 3, sin leer env ni ficheros de Chatwoot.
+- [x] **Step 2:** Verificar en documentación oficial si Compose admite etiquetas manuales ACME/BasicAuth e Isolated Deployments; documentar que **la emisión ACME en este host y el acceso de un proyecto nuevo al Git privado siguen sin probarse**, como gates de Tasks 3–4. No copiar tokens ajenos ni interpretar el acceso Git local como acceso desde Dokploy.
+- [x] **Step 3:** Documentar resultados, punto de detención si no hay TLS válido, red aislada o acceso Git; usar dominio institucional aprobado como alternativa solo después de autorización expresa. Commit `docs(deployment): registrar preflight de staging`.
 
 ### Task 3: Preparación remota sin dominio público
 
