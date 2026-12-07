@@ -31,3 +31,23 @@ _Avoid_: Rol
 **Rol**:
 Responsabilidad institucional de un usuario interno que determina las acciones permitidas; no reemplaza la membresía de área.
 _Avoid_: Membresía
+
+**Solicitud administrativa**:
+Registro de un trámite o consulta que la Ventanilla Virtual gestiona hasta su cierre, con número propio y un área responsable actual. Puede existir sin conversación en Chatwoot y una conversación puede estar vinculada a varias solicitudes.
+_Avoid_: Conversación de Chatwoot, mensaje
+
+**Área responsable**:
+Área que tiene a cargo la solicitud en este momento. Al derivarla cambia el área responsable sin borrar las áreas anteriores del historial.
+_Avoid_: Área sugerida de categoría, equipo
+
+**Operador asignado**:
+Usuario interno encargado de atender una solicitud en el área responsable. Una solicitud puede permanecer sin operador asignado.
+_Avoid_: Integrante de equipo, agente Chatwoot
+
+**Historial de solicitud**:
+Secuencia inmutable de acontecimientos del trámite, como alta, asignación, cambio de estado, nota y derivación, con actor y fecha. El historial no sustituye el estado actual.
+_Avoid_: Registro de mensajes de Chatwoot, auditoría técnica
+
+**Derivación**:
+Transferencia explícita de una solicitud de su área responsable a otra, con motivo y traza de origen, destino, actor y fecha.
+_Avoid_: Área sugerida de categoría
