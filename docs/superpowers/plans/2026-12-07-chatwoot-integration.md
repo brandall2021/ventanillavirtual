@@ -34,15 +34,15 @@
 
 **Interfaces:** `ChatwootLinksMigration2026120700005`; tablas `request_conversations(request_id,account_id,display_id,...)`, `chatwoot_conversations(account_id,display_id,...)`, `chatwoot_deliveries(account_id,delivery_key,...)`.
 
-- [ ] **Step 1 RED:** Test `createDataSource(testUrl)` con guard de `vv_test`, `runMigrations()`, `SELECT to_regclass('public.request_conversations')`, `...chatwoot_conversations`, `...chatwoot_deliveries`; insertar dos enlaces a una solicitud de fixture con account/display distintos y verificar UNIQUE de `(request_id,account_id,display_id)`, FK. Dentro de transacción con `ROLLBACK` para no ensuciar otras suites:
+- [x] **Step 1 RED:** Test `createDataSource(testUrl)` con guard de `vv_test`, `runMigrations()`, `SELECT to_regclass('public.request_conversations')`, `...chatwoot_conversations`, `...chatwoot_deliveries`; insertar dos enlaces a una solicitud de fixture con account/display distintos y verificar UNIQUE de `(request_id,account_id,display_id)`, FK. Dentro de transacción con `ROLLBACK` para no ensuciar otras suites:
 
 ```ts
 expect(tables.map((row) => row.name)).toEqual(['request_conversations', 'chatwoot_conversations', 'chatwoot_deliveries']);
 ```
 
-- [ ] **Step 2 RED:** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- chatwoot-migration`; falla por tablas inexistentes.
-- [ ] **Step 3 GREEN:** Migración SQL crea tres tablas con `bigint > 0`, FKs `ON DELETE RESTRICT`, unique triple/PK par, `delivery_key char(64)` único por cuenta, indices request/lookup y `received_at`; `down()` elimina SOLO estas tres en orden inverso. Registrar clase en `createDataSource()` (no editar migraciones históricas).
-- [ ] **Step 4 verificar y commit:** test dirigido + `npm run lint && npm run build`, `git diff --check`; commit `feat(database): persistir vínculos y recibos de Chatwoot`.
+- [x] **Step 2 RED:** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- chatwoot-migration`; falla por tablas inexistentes.
+- [x] **Step 3 GREEN:** Migración SQL crea tres tablas con `bigint > 0`, FKs `ON DELETE RESTRICT`, unique triple/PK par, `delivery_key char(64)` único por cuenta, indices request/lookup y `received_at`; `down()` elimina SOLO estas tres en orden inverso. Registrar clase en `createDataSource()` (no editar migraciones históricas).
+- [x] **Step 4 verificar y commit:** test dirigido + `npm run lint && npm run build`, `git diff --check`; commit `feat(database): persistir vínculos y recibos de Chatwoot`.
 
 ### Task 2: Cliente HTTP seguro, opcional y proyectado
 
