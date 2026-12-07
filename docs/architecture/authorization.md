@@ -1,4 +1,4 @@
-# Autorización — fases 1 y 2
+# Autorización — fases 1 a 3
 
 `SessionGuard` valida una sesión activa en PostgreSQL. `AccessGuard` deniega si
 falta permiso o contexto; no se confía en la UI. `@RequirePermission` define la
@@ -10,10 +10,10 @@ con área. Los identificadores de área del URL no conceden acceso por sí mismo
 | SUPERADMIN | sí | sí | sí | sí | sí | Global |
 | ADMIN_FACE | sí | sí | sí | sí | no | Global |
 | RESPONSABLE_AREA | no | leer | leer | no | no | Sólo membresía de área activa |
-| OPERADOR | no | no | no | no | no | Requiere permisos explícitos en fases futuras |
+| OPERADOR | no | no | no | no | no | Solicitudes de áreas activas propias; sólo trabaja las asignadas |
 
 La tabla `role_permissions` refleja la matriz para documentación/semilla local;
-el guard aplica la matriz de código como fuente única de permisos durante fases 1 y 2.
+el guard aplica la matriz de código como fuente única de permisos durante fases 1 a 3.
 Los registros `user_roles` y `user_departments` se consultan en cada solicitud;
 los códigos de rol desconocidos no confieren permisos. La semilla de desarrollo
 solo crea roles, permisos y un área ficticia en PostgreSQL local. **No crea
@@ -38,3 +38,27 @@ rol. Sólo SUPERADMIN/ADMIN_FACE crean/editan equipos, reemplazan integrantes y
 administran categorías globalmente. Un integrante debe ser usuario activo y
 miembro del área. Las categorías no son FAQ ni una derivación automática; su
 área/prioridad son sugerencias para fases futuras.
+
+## Solicitudes administrativas locales
+
+| Rol | requests:read | requests:create | requests:manage | requests:work | Alcance efectivo |
+| --- | --- | --- | --- | --- | --- |
+| SUPERADMIN | sí | sí | sí | sí | Global |
+| ADMIN_FACE | sí | sí | sí | sí | Global |
+| RESPONSABLE_AREA | sí | sí | sí | no | Sólo área actual propia activa |
+| OPERADOR | sí | sí | no | sí | Lee/crea en área propia activa; actúa sólo si está asignado a la solicitud |
+
+`AccessGuard` controla permiso global, pero no el alcance real: el servicio comprueba
+`ScopeService.allowed(actor,permission,departmentId)` en alta, detalle e
+historial. La bandeja incorpora membresía y área activa directamente en SQL.
+Un responsable anterior deja de acceder a una solicitud derivada a otro
+sector; los filtros no autorizan consultar otras áreas. OPERADOR no se
+autoasigna, deriva, cambia prioridad, cierra ni reabre. El destino de
+derivación debe ser otra área activa y el operador asignado debe estar
+activo, tener rol OPERADOR y pertenecer al área. Cada mutación vuelve a
+comprobar área actual, asignación y versión, con `OriginGuard` para el POST.
+El historial contiene contenido restringido; audit_logs.metadata y logs
+técnicos no registran notas, motivos, contacto ni descripción.
+
+Esta matriz, los estados y las reglas de cierre son **supuestos locales**:
+FACE debe ratificarlos junto a privacidad y retención antes del piloto.

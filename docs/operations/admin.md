@@ -29,8 +29,8 @@ decisión institucional/controles adicionales antes de habilitar despliegue;
 el bloqueo visual no reemplaza la autorización del servidor. No entregar
 claves por canales inseguros ni crear usuarios institucionales con seeds.
 Bootstrap y cuentas legacy pueden tener nombre/apellido NULL; completar
-perfil solo tras autorización. No hay restablecimiento de contraseña ni
-gestión de solicitudes (fase 3). [Matriz de permisos](../architecture/authorization.md).
+perfil solo tras autorización. No hay restablecimiento de contraseña.
+[Matriz de permisos](../architecture/authorization.md).
 
 En desarrollo local, SUPERADMIN y ADMIN_FACE también gestionan equipos
 desde `/administracion/equipos` y categorías desde
@@ -41,3 +41,25 @@ desactivación conserva el equipo/categoría en el historial. El área y
 la prioridad de la categoría son sólo sugerencias, no asignaciones
 automáticas. No cargar IDs de Chatwoot ni seed de categorías reales: se
 necesita validación institucional antes de usarlas en producción.
+
+## Solicitudes locales — fase 3
+
+Desde `/solicitudes`, SUPERADMIN y ADMIN_FACE pueden ver la bandeja global,
+crear una solicitud en un área activa, abrir detalle e historial, asignar o
+reasignar a un OPERADOR activo miembro del área, cambiar prioridad, registrar
+notas, resolver, cerrar, reabrir y derivar a otra área activa. El responsable
+dispone de esas acciones sólo para solicitudes de su área activa. Al derivar,
+la solicitud pasa a `DERIVADA`, pierde operador asignado y la antigua área
+deja de poder ver el detalle. La UI solicita confirmación para cerrar,
+reabrir y derivar; una versión obsoleta produce 409 y requiere recargar,
+no reintentar automáticamente con la versión nueva.
+
+El número se asigna **en el servidor** al crear, con formato
+`VV-AAAA-000001` y año civil de Tucumán; no se modifica ni se reutiliza.
+Contacto opcional sin DNI/teléfono y descripción se ven sólo en detalle
+autorizado; notas, motivos y resultado sólo en el historial restringido.
+Auditoría técnica registra IDs y acción, no textos. Fechas se guardan en
+UTC y se presentan en la hora de Tucumán. No cargar datos reales ni
+interpretar el flujo como validación institucional: estados, cierre,
+reapertura, contacto y retención deben ratificarse antes del piloto.
+No existe sincronización con Chatwoot, adjuntos ni cierre automático.

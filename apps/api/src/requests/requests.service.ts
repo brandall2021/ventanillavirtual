@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { ScopeService } from '../access/scope.service';
 import { DatabaseService } from '../database/database.service';
@@ -107,7 +107,8 @@ export class RequestsService {
         ['23505', '23514', '23503'].includes((error.driverError as { code?: string }).code ?? '')) {
         throw new ConflictException('No se pudo reservar el número o la relación dejó de estar disponible');
       }
-      throw error;
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('No se pudo registrar la solicitud');
     } finally {
       await runner.release();
     }
@@ -325,7 +326,8 @@ export class RequestsService {
         ['23503', '23505', '23514'].includes((error.driverError as { code?: string }).code ?? '')) {
         throw new ConflictException('El estado o recurso relacionado dejó de estar disponible');
       }
-      throw error;
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('No se pudo actualizar la solicitud');
     } finally {
       await runner.release();
     }

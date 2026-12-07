@@ -1,4 +1,4 @@
-# Modelo ER — fases 1 y 2
+# Modelo ER — fases 1 a 3
 
 ```text
 users (id UUID PK, email UNIQUE, first_name NULL, last_name NULL,
@@ -11,9 +11,20 @@ users (id UUID PK, email UNIQUE, first_name NULL, last_name NULL,
   │                        name, chatwoot_team_id NULL, active, created_at, updated_at)
   ├──< sessions (id UUID PK, token_hash UNIQUE, expires_at, revoked_at)
   └──< audit_logs (id UUID PK, actor_user_id NULL, action, metadata, created_at)
-categories (id UUID PK, code UNIQUE sin distinción de mayúsculas, name,
-            description NULL, suggested_department_id FK departments NULL,
-            default_priority, active, created_at, updated_at)
+ categories (id UUID PK, code UNIQUE sin distinción de mayúsculas, name,
+             description NULL, suggested_department_id FK departments NULL,
+             default_priority, active, created_at, updated_at)
+ request_counters (year integer PK, last_value bigint NOT NULL)
+ requests (id UUID PK, number UNIQUE, title, description, contact_name NULL,
+           contact_email NULL, channel NULL, category_id FK categories NULL,
+           department_id FK departments NOT NULL, assigned_user_id FK users NULL,
+           priority, status, resolution NULL, closure_reason NULL,
+           closed_by FK users NULL, created_by FK users NOT NULL,
+           created_at, updated_at, closed_at NULL, version >= 1)
+   └──< request_history (id UUID PK, request_id FK requests, actor_user_id FK users,
+                        action, from_status, to_status, from_department_id,
+                        to_department_id, from_assignee_id, to_assignee_id,
+                        detail NULL, created_at)
 ```
 
 Cada `created_at` y `expires_at` es `timestamptz` UTC. La sesión almacena **solo SHA-256 del token aleatorio**; nunca contraseña ni token opaco en claro. El bootstrap escribe `BOOTSTRAP_SUPERADMIN` con actor. La membresía en área se verifica en BD en cada request; roles y permisos son independientes de la visibilidad de la interfaz.
@@ -29,4 +40,6 @@ membresías y rol insertan auditoría en la misma transacción, solo con IDs.
 
 `TeamsCategoriesMigration2026120500003` incorpora equipos ligados a un área, membresías de equipo y categorías con prioridad sugerida `BAJA`, `NORMAL`, `ALTA` o `URGENTE` (por defecto `NORMAL`). Un nombre de equipo es único sin distinguir mayúsculas dentro de su área; el código de categoría es único globalmente y no se modifica. Al quitar la membresía de área de un usuario, se quitan en la misma transacción sus membresías de equipos de esa área. `chatwoot_team_id` permanece NULL y no se edita todavía: equipo local no equivale a equipo/agent de Chatwoot. No se sembraron categorías ni equipos institucionales. Desactivar mantiene el registro para historial.
 
-No existen todavía tablas de solicitudes, FAQ ni conversaciones: se incorporarán en sus fases. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes.
+`RequestsHistoryMigration2026120700004` agrega solicitud, historial y contador anual; la numeración se reserva con upsert transaccional por año civil de `America/Argentina/Tucuman`, nunca con `MAX(number)+1`. Cada escritura de solicitud incrementa `version`, agrega un evento de negocio y un audit con `requestId` únicamente en la misma transacción; `detail` del historial puede contener motivos/notas y requiere autorización de área. `created_at`, `updated_at` y `closed_at` son `timestamptz` (instantes UTC, mostrados en Tucumán). No se guarda DNI ni teléfono. Cierres anteriores permanecen en historial al reabrir, aunque se vacíen los campos de cierre actuales.
+
+No existen todavía tablas de FAQ ni vínculos con conversaciones: fase 4 podría vincular 0..N conversaciones por solicitud tras acordar el contrato oficial. Chatwoot permanece en una base separada; esta aplicación no accede a su base ni replica mensajes.
