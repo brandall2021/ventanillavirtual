@@ -56,10 +56,10 @@
 
 **Interfaces:** list filters `{page,limit,number,status,departmentId,categoryId,assignedUserId,channel,priority,from,to,unassigned}`; `GET /requests/:id/history` mismo alcance del detalle; 401/403/404 sin filtrar contenidos de otra área.
 
-- [ ] **Step 1: RED.** Fixture dos áreas con solicitud en cada una: responsable A `GET /requests` solo A; filtrar `departmentId=B` 403; `GET /requests/B` y `/requests/B/history` 403; operador A sin sesión 401 y operador A con propia cookie solo A; admin ve ambas. Filtros `from/to` inválidos o invertidos 400, UUID inválido 400, búsqueda `number=VV-%25` no expande `%`, resultados por estado/categoría/asignado/priority. Test de carrera: dos altas concurrentes mediante `Promise.all` producen números distintos.
-- [ ] **Step 2: Ejecutar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- requests-access` → RED por alcance/filtro faltante, no por import/fixture.
-- [ ] **Step 3: GREEN.** Completar validación/SQL `EXISTS` para lista, guard de detalle e historial basado en departamento **actual**, filtros enlazados y escape `ILIKE` de comodines; validación de fechas ISO antes de query. Número reservado en transacción; prueba concurrente debe ver dos valores no duplicados.
-- [ ] **Step 4: Tests API dirigidos y full**, lint/build, commit `feat(requests): filtrar bandeja y proteger alcance territorial`.
+- [x] **Step 1: RED.** Fixture dos áreas con solicitud en cada una: responsable A `GET /requests` solo A; filtrar `departmentId=B` 403; `GET /requests/B` y `/requests/B/history` 403; operador A sin sesión 401 y operador A con propia cookie solo A; admin ve ambas. Filtros `from/to` inválidos o invertidos 400, UUID inválido 400, búsqueda `number=VV-%25` no expande `%`, resultados por estado/categoría/asignado/priority. Test de carrera: dos altas concurrentes mediante `Promise.all` producen números distintos.
+- [x] **Step 2: Ejecutar** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- requests-access` → RED por alcance/filtro faltante, no por import/fixture.
+- [x] **Step 3: GREEN.** Completar validación/SQL `EXISTS` para lista, guard de detalle e historial basado en departamento **actual**, filtros enlazados y escape `ILIKE` de comodines; validación de fechas ISO antes de query. Número reservado en transacción; prueba concurrente debe ver dos valores no duplicados.
+- [x] **Step 4: Tests API dirigidos y full**, lint/build, commit `feat(requests): filtrar bandeja y proteger alcance territorial`.
 
 ### Task 4: Cambios de estado e historial transaccional
 

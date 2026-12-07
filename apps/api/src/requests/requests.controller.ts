@@ -7,6 +7,12 @@ import { AuthenticatedRequest, SessionGuard } from '../auth/session.guard';
 import { CHANNELS, CreateRequestDto, PRIORITIES, STATUSES } from './requests.dto';
 import { RequestsService } from './requests.service';
 
+function isUtcInstant(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) return false;
+  const parsed = new Date(value);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString() === (value.includes('.') ? value : value.replace('Z', '.000Z'));
+}
+
 @Controller('requests')
 @UseGuards(SessionGuard, AccessGuard)
 export class RequestsController {
@@ -36,8 +42,10 @@ export class RequestsController {
       (priority !== undefined && !PRIORITIES.includes(priority as typeof PRIORITIES[number])) ||
       (channel !== undefined && !CHANNELS.includes(channel as typeof CHANNELS[number])) ||
       (unassigned !== undefined && !['true', 'false'].includes(unassigned)) ||
-      from !== undefined || to !== undefined) throw new BadRequestException('Filtros inválidos');
-    return this.requests.list(req.sessionUser!.id, page, limit, { number, departmentId, categoryId, assignedUserId, status, priority, channel, unassigned });
+      (from !== undefined && !isUtcInstant(from)) || (to !== undefined && !isUtcInstant(to)) ||
+      (from !== undefined && to !== undefined && Date.parse(from) > Date.parse(to))) throw new BadRequestException('Filtros inválidos');
+    return this.requests.list(req.sessionUser!.id, page, limit,
+      { number, departmentId, categoryId, assignedUserId, status, priority, channel, unassigned, from, to });
   }
 
   @Get('options')

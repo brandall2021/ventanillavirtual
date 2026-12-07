@@ -14,7 +14,7 @@ export type RequestRow = {
 
 type RequestFilters = {
   number?: string; departmentId?: string; categoryId?: string; assignedUserId?: string;
-  status?: string; priority?: string; channel?: string; unassigned?: string;
+  status?: string; priority?: string; channel?: string; unassigned?: string; from?: string; to?: string;
 };
 
 const detail = (row: RequestRow) => ({
@@ -136,6 +136,14 @@ export class RequestsService {
     }
     if (filters.unassigned === 'true') where += ' AND r.assigned_user_id IS NULL';
     if (filters.unassigned === 'false') where += ' AND r.assigned_user_id IS NOT NULL';
+    if (filters.from) {
+      params.push(filters.from);
+      where += ` AND r.created_at >= $${params.length}::timestamptz`;
+    }
+    if (filters.to) {
+      params.push(filters.to);
+      where += ` AND r.created_at <= $${params.length}::timestamptz`;
+    }
     const total: { count: string }[] = await this.database.connection().query(
       `SELECT count(*)::text AS count FROM requests r JOIN departments d ON d.id=r.department_id WHERE ${where}`, params,
     );
