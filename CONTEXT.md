@@ -51,3 +51,15 @@ _Avoid_: Registro de mensajes de Chatwoot, auditoría técnica
 **Derivación**:
 Transferencia explícita de una solicitud de su área responsable a otra, con motivo y traza de origen, destino, actor y fecha.
 _Avoid_: Área sugerida de categoría
+
+**Conversación externa**:
+Conversación atendida en Chatwoot, identificada dentro de su cuenta mediante el número visible de conversación. No es una solicitud administrativa ni una copia de sus mensajes.
+_Avoid_: Solicitud administrativa, historial de solicitud
+
+**Vínculo de conversación**:
+Asociación explícita entre una solicitud administrativa y una conversación externa. Una solicitud puede no tener vínculos y una conversación puede vincularse a varias solicitudes.
+_Avoid_: Creación automática de solicitud, asignación de operador
+
+**Evento de integración**:
+Aviso técnico de Chatwoot recibido y verificado para actualizar información externa mínima, no para decidir el estado de una solicitud administrativa.
+_Avoid_: Historial de solicitud, decisión institucional
