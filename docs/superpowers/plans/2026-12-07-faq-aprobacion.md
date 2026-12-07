@@ -47,14 +47,14 @@ FOREIGN KEY (id,published_answer_id) REFERENCES faq_answers(question_id,id) ON D
 
 **Interfaces:** REST `GET/POST/PATCH /api/v1/faq/categories`, `GET/POST/PATCH /api/v1/faq/questions`, `GET /api/v1/faq/questions/:id` para admin. `faq:manage` solo SUPERADMIN/ADMIN_FACE, `faq:read` para todo rol (publicado en Task3). DTO `CreateFaqCategoryDto`, `UpdateFaqCategoryDto`, `CreateFaqQuestionDto`, `UpdateFaqQuestionDto`, restricción de keywords 20×60 y preguntas ≤500. Service `FaqService` inyecta `DatabaseService`, usa QueryRunner por escritura; auditoría `FAQ_CATEGORY_CREATED|UPDATED`, `FAQ_QUESTION_CREATED|UPDATED`.
 
-- [ ] **Step 1: RED.** Test HTTP fixture usuarios ficticios admin/operador, categoría de solicitud existente con nombre diferente; probar 401 sin sesión, 403 operador al consultar borradores/escribir, 403 sin Origin, crear categoría FAQ y pregunta, listar/paginar/editar sin modificar `categories` de solicitudes, duplicado 409, keywords inválidas 400, desactivar categoría oculta pregunta de futura lectura operativa. Test fixture limpia por IDs en `afterAll` respetando FK.
+- [x] **Step 1: RED.** Test HTTP fixture usuarios ficticios admin/operador, categoría de solicitud existente con nombre diferente; probar 401 sin sesión, 403 operador al consultar borradores/escribir, 403 sin Origin, crear categoría FAQ y pregunta, listar/paginar/editar sin modificar `categories` de solicitudes, duplicado 409, keywords inválidas 400, desactivar categoría oculta pregunta de futura lectura operativa. Test fixture limpia por IDs en `afterAll` respetando FK.
 ```ts
 expect((await request(server).post('/api/v1/faq/categories').set('Cookie', adminCookie)
   .set('Origin', origin).send({name:'Atención',displayOrder:1})).status).toBe(201);
 expect((await request(server).get('/api/v1/faq/questions').set('Cookie', operatorCookie)).status).toBe(403);
 ```
-- [ ] **Step 2: Ejecutar RED.** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- faq-admin` → 404 rutas.
-- [ ] **Step 3: GREEN.** Controllers con `@UseGuards(SessionGuard,AccessGuard)` y `OriginGuard` solo escrituras, `@RequirePermission('faq:manage')` admin; ValidationPipe({expectedType,whitelist:true,forbidNonWhitelisted:true}), ParseUUIDPipe, paginado 1..50, q ≤100 escapado. En servicio, validar categoría activa al crear pregunta, status BORRADOR, campos limitados, pregunta editable solo si no hay respuesta aprobada y no está publicada; category patch nombre/estado/orden con lock, audit solo UUID; SQL inesperado→InternalServerErrorException genérica.
+- [x] **Step 2: Ejecutar RED.** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- faq-admin` → 404 rutas.
+- [x] **Step 3: GREEN.** Controllers con `@UseGuards(SessionGuard,AccessGuard)` y `OriginGuard` solo escrituras, `@RequirePermission('faq:manage')` admin; ValidationPipe({expectedType,whitelist:true,forbidNonWhitelisted:true}), ParseUUIDPipe, paginado 1..50, q ≤100 escapado. En servicio, validar categoría activa al crear pregunta, status BORRADOR, campos limitados, pregunta editable solo si no hay respuesta aprobada y no está publicada; category patch nombre/estado/orden con lock, audit solo UUID; SQL inesperado→InternalServerErrorException genérica.
 ```ts
 @Post('questions')
 @RequirePermission('faq:manage')
@@ -63,7 +63,9 @@ createQuestion(@Req() req: AuthenticatedRequest,
   @Body(new ValidationPipe({expectedType:CreateFaqQuestionDto,whitelist:true,forbidNonWhitelisted:true}))
   dto: CreateFaqQuestionDto) { return this.faq.createQuestion(req.sessionUser!.id,dto); }
 ```
-- [ ] **Step 4: Verificar.** Test dirigido y full API, lint/build/diff check; commit `feat(faq): administrar categorías y preguntas internas`.
+- [x] **Step 4: Verificar.** Test dirigido y full API, lint/build/diff check; commit `feat(faq): administrar categorías y preguntas internas`.
+
+La ocultación operativa tras desactivar una categoría se comprueba en Task 3, cuando exista `/faq/published`; Task 2 solo crea y administra borradores.
 
 ### Task 3: Versiones, aprobación y publicación efectiva
 

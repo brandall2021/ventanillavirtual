@@ -17,11 +17,13 @@ import { RequestsService } from './requests/requests.service';
 import { ChatwootModule } from './chatwoot/chatwoot.module';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardService } from './dashboard/dashboard.service';
+import { FaqController } from './faq/faq.controller';
+import { FaqService } from './faq/faq.service';
 
 @Module({
   imports: [AuthModule, ChatwootModule],
-  controllers: [HealthController, DepartmentsController, UsersController, TeamsController, CategoriesController, RequestsController, DashboardController],
-  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService, UsersService, TeamsService, CategoriesService, RequestsService, DashboardService],
+  controllers: [HealthController, DepartmentsController, UsersController, TeamsController, CategoriesController, RequestsController, DashboardController, FaqController],
+  providers: [AccessGuard, ScopeService, RequestIdMiddleware, DepartmentsService, UsersService, TeamsService, CategoriesService, RequestsService, DashboardService, FaqService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
