@@ -63,3 +63,11 @@ _Avoid_: Creación automática de solicitud, asignación de operador
 **Evento de integración**:
 Aviso técnico de Chatwoot recibido y verificado para actualizar información externa mínima, no para decidir el estado de una solicitud administrativa.
 _Avoid_: Historial de solicitud, decisión institucional
+
+**Indicador de gestión**:
+Medida calculada a partir de solicitudes administrativas y su historial, con período, población y exclusiones explícitas. No expresa por sí sola la calidad de atención de una persona.
+_Avoid_: SLA, primera respuesta sin evento registrado, cantidad de conversaciones Chatwoot
+
+**Cohorte de período**:
+Conjunto de solicitudes o acontecimientos incluidos porque su fecha correspondiente cae dentro del período consultado; la pertenencia al área se evalúa según el área responsable actual.
+_Avoid_: Estado histórico del área, corte de situación reconstruido
