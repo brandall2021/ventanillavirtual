@@ -56,6 +56,10 @@ describe('vínculos de referencia Chatwoot con ACL local', () => {
     await db.destroy();
     process.env.DATABASE_URL = url;
     process.env.APP_ORIGIN = origin;
+    process.env.CHATWOOT_API_BASE_URL = 'https://chatwoot.example.invalid';
+    process.env.CHATWOOT_ACCOUNT_ID = '1';
+    process.env.CHATWOOT_API_TOKEN = 'token-ficticio-no-real';
+    process.env.CHATWOOT_WEBHOOK_SECRET = 'secreto-ficticio-no-real';
     app = (await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(ChatwootClient)
       .useValue({ verify }).compile()).createNestApplication();
     app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
@@ -89,6 +93,10 @@ describe('vínculos de referencia Chatwoot con ACL local', () => {
     await db.destroy();
     delete process.env.DATABASE_URL;
     delete process.env.APP_ORIGIN;
+    delete process.env.CHATWOOT_API_BASE_URL;
+    delete process.env.CHATWOOT_ACCOUNT_ID;
+    delete process.env.CHATWOOT_API_TOKEN;
+    delete process.env.CHATWOOT_WEBHOOK_SECRET;
   });
 
   it('verifica cuenta/display y permite 0..N vínculos sin duplicar ni mostrar PII', async () => {
@@ -98,7 +106,7 @@ describe('vínculos de referencia Chatwoot con ACL local', () => {
     const first = await request(server).post(path).set('Cookie', cookies['admin']!)
       .set('Origin', origin).send(body);
     expect(first.status).toBe(201);
-    expect(first.body).toMatchObject({ accountId: 1, displayId: 42, externalStatus: 'open', inboxId: 3 });
+    expect(first.body).toMatchObject({ accountId: 1, displayId: 42, externalStatus: 'open', inboxId: 3, availability: 'available' });
     expect(JSON.stringify(first.body)).not.toMatch(/PRIVADO|privado@example.invalid/);
     expect(verify).toHaveBeenCalledWith(1, 42);
     const second = await request(server).post(path).set('Cookie', cookies['admin']!)
@@ -111,6 +119,7 @@ describe('vínculos de referencia Chatwoot con ACL local', () => {
     const list = await request(server).get(path).set('Cookie', cookies['admin']!);
     expect(list.status).toBe(200);
     expect(list.body.items.map((item: { displayId: number }) => item.displayId)).toEqual([42, 43]);
+    expect(list.body.items[0].availability).toBe('available');
     expect(JSON.stringify(list.body)).not.toMatch(/PRIVADO|privado@example.invalid|messages|sender/);
     const db = createDataSource(url);
     await db.initialize();
@@ -145,6 +154,20 @@ describe('vínculos de referencia Chatwoot con ACL local', () => {
   it('versiona el vínculo bajo lock y convierte indisponibilidad sin afectar GET local', async () => {
     const server = app.getHttpServer();
     const path = `/api/v1/requests/${requestIds[0]}/conversations`;
+    const beforeWrongAccount = verify.mock.calls.length;
+    expect((await request(server).post(path).set('Cookie', cookies['admin']!).set('Origin', origin)
+      .send({ accountId: 2, displayId: 45, version: 1 })).status).toBe(409);
+    expect(verify.mock.calls).toHaveLength(beforeWrongAccount);
+    const configured = process.env.CHATWOOT_API_TOKEN;
+    delete process.env.CHATWOOT_API_TOKEN;
+    try {
+      expect((await request(server).post(path).set('Cookie', cookies['admin']!).set('Origin', origin)
+        .send({ accountId: 1, displayId: 45, version: 1 })).status).toBe(503);
+      expect((await request(server).get(path).set('Cookie', cookies['admin']!))
+        .body.items[0].availability).toBe('not_configured');
+    } finally {
+      process.env.CHATWOOT_API_TOKEN = configured;
+    }
     expect((await request(server).post(path).set('Cookie', cookies['admin']!).set('Origin', origin)
       .send({ accountId: 1, displayId: 45, version: 0 })).status).toBe(400);
     expect((await request(server).post(path).set('Cookie', cookies['admin']!).set('Origin', origin)

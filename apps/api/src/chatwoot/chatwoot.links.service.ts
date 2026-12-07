@@ -3,6 +3,7 @@ import { QueryFailedError } from 'typeorm';
 import { ScopeService } from '../access/scope.service';
 import { DatabaseService } from '../database/database.service';
 import { ChatwootClient, ChatwootUnavailableError, ChatwootUnverifiableError, ConversationProjection } from './chatwoot.client';
+import { getChatwootConfig } from './chatwoot.config';
 import { LinkConversationDto } from './chatwoot.links.controller';
 
 interface RequestAccess { id: string; department_id: string; active: boolean; version: number }
@@ -44,13 +45,19 @@ export class ChatwootLinksService {
          ON c.account_id=l.account_id AND c.display_id=l.display_id
        WHERE l.request_id=$1 ORDER BY l.created_at,l.id`, [requestId],
     );
-    return { items: rows.map(view) };
+    const configuredAccount = getChatwootConfig(process.env)?.accountId;
+    return { items: rows.map((row) => ({
+      ...view(row), availability: configuredAccount === Number(row.account_id) ? 'available' : 'not_configured',
+    })) };
   }
 
   async link(actorId: string, requestId: string, input: LinkConversationDto) {
     const resource = await this.requestAccess(actorId, requestId, 'requests:manage');
     if (!resource.active) throw new ConflictException('Área inactiva');
     if (resource.version !== input.version) throw new ConflictException('Versión obsoleta');
+    const config = getChatwootConfig(process.env);
+    if (!config) throw new ServiceUnavailableException('Integración no configurada');
+    if (input.accountId !== config.accountId) throw new ConflictException('Cuenta no verificable');
     let projected: ConversationProjection;
     try { projected = await this.client.verify(input.accountId, input.displayId); }
     catch (error) {
@@ -89,7 +96,7 @@ export class ChatwootLinksService {
       await runner.query('INSERT INTO audit_logs(actor_user_id,action,metadata) VALUES($1,$2,$3)',
         [actorId, 'REQUEST_CONVERSATION_LINKED', JSON.stringify({ requestId, conversationLinkId: id })]);
       await runner.commitTransaction();
-      return { id, requestId, accountId: input.accountId, displayId: input.displayId,
+      return { id, requestId, accountId: input.accountId, displayId: input.displayId, availability: 'available',
         externalStatus: projected.externalStatus, inboxId: projected.inboxId, lastExternalAt: projected.lastExternalAt };
     } catch (error) {
       await runner.rollbackTransaction();
