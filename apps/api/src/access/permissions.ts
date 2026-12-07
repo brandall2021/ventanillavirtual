@@ -1,13 +1,13 @@
 import { SetMetadata } from '@nestjs/common';
 
-export type PermissionCode = 'users:read' | 'users:write' | 'departments:read' | 'departments:write' | 'roles:write' | 'teams:read' | 'teams:write' | 'categories:read' | 'categories:write';
+export type PermissionCode = 'users:read' | 'users:write' | 'departments:read' | 'departments:write' | 'roles:write' | 'teams:read' | 'teams:write' | 'categories:read' | 'categories:write' | 'requests:read' | 'requests:create' | 'requests:manage' | 'requests:work';
 export type RoleCode = 'SUPERADMIN' | 'ADMIN_FACE' | 'RESPONSABLE_AREA' | 'OPERADOR';
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
-  SUPERADMIN: ['users:read', 'users:write', 'departments:read', 'departments:write', 'roles:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write'],
-  ADMIN_FACE: ['users:read', 'users:write', 'departments:read', 'departments:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write'],
-  RESPONSABLE_AREA: ['departments:read', 'teams:read'],
-  OPERADOR: [],
+  SUPERADMIN: ['users:read', 'users:write', 'departments:read', 'departments:write', 'roles:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write', 'requests:read', 'requests:create', 'requests:manage', 'requests:work'],
+  ADMIN_FACE: ['users:read', 'users:write', 'departments:read', 'departments:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write', 'requests:read', 'requests:create', 'requests:manage', 'requests:work'],
+  RESPONSABLE_AREA: ['departments:read', 'teams:read', 'requests:read', 'requests:create', 'requests:manage'],
+  OPERADOR: ['requests:read', 'requests:create', 'requests:work'],
 };
 
 export const PERMISSION_KEY = 'required_permission';

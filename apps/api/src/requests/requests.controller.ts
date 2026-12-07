@@ -1,0 +1,66 @@
+import { BadRequestException, Body, Controller, DefaultValuePipe, Get, Inject, Param, ParseIntPipe, ParseUUIDPipe, Post, Query, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import { isUUID } from 'class-validator';
+import { AccessGuard } from '../access/access.guard';
+import { RequirePermission } from '../access/permissions';
+import { OriginGuard } from '../auth/origin.guard';
+import { AuthenticatedRequest, SessionGuard } from '../auth/session.guard';
+import { CHANNELS, CreateRequestDto, PRIORITIES, STATUSES } from './requests.dto';
+import { RequestsService } from './requests.service';
+
+@Controller('requests')
+@UseGuards(SessionGuard, AccessGuard)
+export class RequestsController {
+  constructor(@Inject(RequestsService) private readonly requests: RequestsService) {}
+
+  @Get()
+  @RequirePermission('requests:read')
+  list(
+    @Req() req: AuthenticatedRequest,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('number') number?: string,
+    @Query('departmentId') departmentId?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('assignedUserId') assignedUserId?: string,
+    @Query('status') status?: string,
+    @Query('priority') priority?: string,
+    @Query('channel') channel?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('unassigned') unassigned?: string,
+    @Query('q') q?: string,
+  ) {
+    if (page < 1 || limit < 1 || limit > 50 || q !== undefined || (number !== undefined && number.length > 32) ||
+      [departmentId, categoryId, assignedUserId].some((id) => id !== undefined && !isUUID(id)) ||
+      (status !== undefined && !STATUSES.includes(status as typeof STATUSES[number])) ||
+      (priority !== undefined && !PRIORITIES.includes(priority as typeof PRIORITIES[number])) ||
+      (channel !== undefined && !CHANNELS.includes(channel as typeof CHANNELS[number])) ||
+      (unassigned !== undefined && !['true', 'false'].includes(unassigned)) ||
+      from !== undefined || to !== undefined) throw new BadRequestException('Filtros inválidos');
+    return this.requests.list(req.sessionUser!.id, page, limit, { number, departmentId, categoryId, assignedUserId, status, priority, channel, unassigned });
+  }
+
+  @Get('options')
+  @RequirePermission('requests:read')
+  options(@Req() req: AuthenticatedRequest) { return this.requests.options(req.sessionUser!.id); }
+
+  @Get(':id/history')
+  @RequirePermission('requests:read')
+  history(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.requests.history(req.sessionUser!.id, id);
+  }
+
+  @Get(':id')
+  @RequirePermission('requests:read')
+  get(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.requests.get(req.sessionUser!.id, id);
+  }
+
+  @Post()
+  @RequirePermission('requests:create')
+  @UseGuards(OriginGuard)
+  create(@Req() req: AuthenticatedRequest,
+    @Body(new ValidationPipe({ expectedType: CreateRequestDto, whitelist: true, forbidNonWhitelisted: true })) data: CreateRequestDto) {
+    return this.requests.create(req.sessionUser!.id, data);
+  }
+}
