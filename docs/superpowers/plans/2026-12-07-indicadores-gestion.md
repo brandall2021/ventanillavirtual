@@ -43,9 +43,9 @@ AND d.active=true AND EXISTS
 
 **Files:** Modify `apps/api/src/dashboard/dashboard.service.ts`; Test `apps/api/test/dashboard-metrics.spec.ts`.
 
-**Interfaces:** `DashboardService.report` devuelve `{generatedAt,period,timeZone,received,resolved,distinctResolvedRequests,pendingNow,inProgressNow,unassignedNow,reopened,reopenedRequests,reopenRate,resolutionHours,firstResponseHours,overdue,trend,byChannel,byCategory,byDepartment,operatorLoad,oldestOpen}` conforme spec. Se calcula mediante transacción `REPEATABLE READ READ ONLY` con ACL/membresía verificadas **dentro** de esa instantánea y mismo `WHERE` SQL para todos los subconjuntos. Contadores/medianas derivan de eventos del período, dimensiones actuales; no PII.
+**Interfaces:** `DashboardService.report` devuelve `{generatedAt,period,timeZone,received,resolved,distinctResolvedRequests,pendingNow,inProgressNow,unassignedNow,reopened,reopenedRequests,reopenRate,resolutionHours,firstResponseHours,overdue,trend,byChannel,byCategory,byDepartment,operatorLoad,oldestOpen}` conforme spec. `operatorLoad` es un total agregado `{assignedNow:number}` sin nombres ni IDs de personas; `assignedUserId` sigue permitido como filtro autorizado. Se calcula mediante transacción `REPEATABLE READ READ ONLY` con ACL/membresía verificadas **dentro** de esa instantánea y mismo `WHERE` SQL para todos los subconjuntos. Contadores/medianas derivan de eventos del período, dimensiones actuales; no PII.
 
-- [ ] **Step 1: RED**. Fixture transaccional con período `[2026-12-01T00:00:00Z,2026-12-04T00:00:00Z)`: una solicitud creada `2026-12-01T00:00:00Z`, dos eventos RESUELTA suyos `2026-12-02T00:00:00Z` y `2026-12-03T00:00:00Z` (tras cierre/reapertura), de modo que duraciones son 24 h y 48 h, promedio/mediana 36 h; otra solicitud creada antes, CLOSED previo y REOPENED en período; otra en área B y canal null. Verificar recibidas por `created_at`, resueltas por eventos, reopened distinto, denominador previo al período, pendingNow independiente de fecha, tendencias TZ y cero explícito, null métrica sin evidencia; mover request A→B prueba área actual.
+- [x] **Step 1: RED**. Fixture aislado con período `[2026-12-01T00:00:00Z,2026-12-04T00:00:00Z)`: una solicitud creada `2026-12-01T00:00:00Z`, dos eventos RESUELTA suyos `2026-12-02T00:00:00Z` y `2026-12-03T00:00:00Z` (tras cierre/reapertura), de modo que duraciones son 24 h y 48 h, promedio/mediana 36 h; otra solicitud creada antes, CLOSED previo y REOPENED en período; otra en área B y canal null. Verificar recibidas por `created_at`, resueltas por eventos, reopened distinto, denominador previo al período, pendingNow independiente de fecha, tendencias TZ y cero explícito, null métrica sin evidencia; mover request A→B prueba área actual.
 ```ts
 expect(report.body).toMatchObject({
   received: 1, resolved: 2, distinctResolvedRequests: 1,
@@ -55,13 +55,13 @@ expect(report.body).toMatchObject({
 });
 ```
 Usar esos timestamps fijos y expectativas independientes de producción. Para `oldestOpen` comprobar máximo 10 y sin PII. Verificar que fuera de alcance no afecta ningún contador.
-- [ ] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- dashboard-metrics` → falta reporte real.
-- [ ] **Step 3: GREEN**. CTE `visible AS (SELECT r.id,... FROM requests r JOIN departments d ... WHERE <SQL del Task1>)` sin título/contacto/descr; subqueries agrupadas por CREATED y STATUS_CHANGED to_status RESUELTA y REOPENED, cierre anterior a `to`, `percentile_cont(0.5)`, NOW snapshot; agrupación días `AT TIME ZONE 'America/Argentina/Tucuman'` y completar ceros en período. Resultado numérico definido (0 o null cuando denominador no existe) y distribuciones/operador sin nombres PII. Guardar generatedAt del mismo instante del reporte.
+- [x] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- dashboard-metrics` → falta reporte real.
+- [x] **Step 3: GREEN**. CTE `visible AS (SELECT r.id,... FROM requests r JOIN departments d ... WHERE <SQL del Task1>)` sin título/contacto/descr; subqueries agrupadas por CREATED y STATUS_CHANGED to_status RESUELTA y REOPENED, cierre anterior a `to`, `percentile_cont(0.5)`, NOW snapshot; agrupación días `AT TIME ZONE 'America/Argentina/Tucuman'` y completar ceros en período. Resultado numérico definido (0 o null cuando denominador no existe) y distribuciones/operador sin nombres PII. Guardar generatedAt del mismo instante del reporte.
 ```sql
 SELECT count(*) FILTER (WHERE r.status IN ('RECIBIDA','PENDIENTE'))::int AS pending_now
 FROM visible r;
 ```
-- [ ] **Step 4: Verificar y commit** pruebas dirigidas/full API, lint/build y diff check; commit `feat(dashboard): calcular cohortes y situación actual`.
+- [x] **Step 4: Verificar y commit** pruebas dirigidas/full API, lint/build y diff check; commit `feat(dashboard): calcular cohortes y situación actual`.
 
 ### Task 3: CSV agregado seguro y auditado
 

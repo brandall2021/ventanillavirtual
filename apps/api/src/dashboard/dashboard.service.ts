@@ -38,14 +38,92 @@ export class DashboardService {
       ]) if (value) { params.push(value); where += ` AND r.${column}=$${params.length}`; }
       params.push(filters.from, filters.to);
       const from = `$${params.length - 1}::timestamptz`, to = `$${params.length}::timestamptz`;
-      const [row]: {received:string; pending_now:string}[] = await runner.query(
-        `SELECT count(*) FILTER (WHERE r.created_at >= ${from} AND r.created_at < ${to})::text AS received,
-         count(*) FILTER (WHERE r.status IN ('RECIBIDA','PENDIENTE'))::text AS pending_now
-         FROM requests r JOIN departments d ON d.id=r.department_id WHERE ${where}`,params,
-      );
+      const visible = `WITH visible AS (
+        SELECT r.id,r.number,r.status,r.created_at,r.department_id,r.category_id,r.channel,r.assigned_user_id
+        FROM requests r JOIN departments d ON d.id=r.department_id WHERE ${where}
+      )`;
+      const open = "v.status NOT IN ('RESUELTA','CERRADA')";
+      const [row]: {
+        received:string; pending_now:string; in_progress_now:string; unassigned_now:string;
+        assigned_now:string; resolved:string; distinct_resolved:string; reopened:string;
+        reopened_requests:string; closed_requests:string; resolution_mean:number|null; resolution_median:number|null;
+      }[] = await runner.query(
+        `${visible}, resolution_events AS (
+          SELECT v.created_at,h.request_id,h.created_at AS resolved_at,
+            EXTRACT(EPOCH FROM (h.created_at-v.created_at))/3600.0 AS hours
+          FROM visible v JOIN request_history h ON h.request_id=v.id
+          WHERE h.action='STATUS_CHANGED' AND h.to_status='RESUELTA'
+            AND h.created_at >= ${from} AND h.created_at < ${to}
+        ), reopen_events AS (
+          SELECT h.request_id FROM visible v JOIN request_history h ON h.request_id=v.id
+          WHERE h.action='REOPENED' AND h.created_at >= ${from} AND h.created_at < ${to}
+        )
+        SELECT
+          (SELECT count(*) FROM visible v WHERE v.created_at >= ${from} AND v.created_at < ${to})::text AS received,
+          (SELECT count(*) FROM visible v WHERE v.status IN ('RECIBIDA','PENDIENTE'))::text AS pending_now,
+          (SELECT count(*) FROM visible v WHERE v.status='EN_PROCESO')::text AS in_progress_now,
+          (SELECT count(*) FROM visible v WHERE ${open} AND v.assigned_user_id IS NULL)::text AS unassigned_now,
+          (SELECT count(*) FROM visible v WHERE ${open} AND v.assigned_user_id IS NOT NULL)::text AS assigned_now,
+          (SELECT count(*) FROM resolution_events)::text AS resolved,
+          (SELECT count(DISTINCT request_id) FROM resolution_events)::text AS distinct_resolved,
+          (SELECT count(*) FROM reopen_events)::text AS reopened,
+          (SELECT count(DISTINCT request_id) FROM reopen_events)::text AS reopened_requests,
+          (SELECT count(DISTINCT h.request_id) FROM visible v JOIN request_history h ON h.request_id=v.id
+            WHERE h.action='CLOSED' AND h.created_at < ${to})::text AS closed_requests,
+          (SELECT avg(hours)::float8 FROM resolution_events) AS resolution_mean,
+          (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY hours) FROM resolution_events) AS resolution_median`,
+        params);
+      const trend: {day:string;count:number}[] = await runner.query(
+        `${visible}, days AS (
+           SELECT generate_series((${from} AT TIME ZONE 'America/Argentina/Tucuman')::date,
+             ((${to} - interval '1 microsecond') AT TIME ZONE 'America/Argentina/Tucuman')::date,
+             interval '1 day')::date AS day
+         )
+         SELECT to_char(days.day,'YYYY-MM-DD') AS day,count(v.id)::int AS count
+         FROM days LEFT JOIN visible v ON
+           (v.created_at AT TIME ZONE 'America/Argentina/Tucuman')::date=days.day
+           AND v.created_at >= ${from} AND v.created_at < ${to}
+         GROUP BY days.day ORDER BY days.day`, params);
+      const channels: {channel:string;count:number}[] = await runner.query(
+        `${visible} SELECT COALESCE(v.channel,'Sin registrar') AS channel,count(*)::int AS count
+         FROM visible v WHERE v.created_at >= ${from} AND v.created_at < ${to}
+         GROUP BY v.channel ORDER BY channel`, params);
+      const categories: {categoryId:string|null;categoryName:string;count:number}[] = await runner.query(
+        `${visible} SELECT v.category_id AS "categoryId",COALESCE(c.name,'Sin categoría') AS "categoryName",
+          count(*)::int AS count FROM visible v LEFT JOIN categories c ON c.id=v.category_id
+         WHERE v.created_at >= ${from} AND v.created_at < ${to}
+         GROUP BY v.category_id,c.name ORDER BY "categoryName","categoryId"`, params);
+      const departments: {departmentId:string;departmentName:string;count:number}[] = await runner.query(
+        `${visible} SELECT v.department_id AS "departmentId",d.name AS "departmentName",count(*)::int AS count
+         FROM visible v JOIN departments d ON d.id=v.department_id
+         WHERE v.created_at >= ${from} AND v.created_at < ${to}
+         GROUP BY v.department_id,d.name ORDER BY "departmentName","departmentId"`,params);
+      const oldest: {number:string;status:string;departmentId:string;createdAt:Date;ageHours:number}[] = await runner.query(
+        `${visible} SELECT v.number,v.status,v.department_id AS "departmentId",
+          v.created_at AS "createdAt",
+          (EXTRACT(EPOCH FROM (transaction_timestamp()-v.created_at))/3600.0)::float8 AS "ageHours"
+         FROM visible v WHERE ${open} ORDER BY v.created_at ASC,v.id ASC LIMIT 10`,params.slice(0,-2));
+      const [clock]: {generated_at:Date}[] = await runner.query(
+        'SELECT transaction_timestamp() AS generated_at');
       await runner.commitTransaction();
-      return {generatedAt: new Date().toISOString(),period: {from:filters.from,to:filters.to},
-        timeZone:'America/Argentina/Tucuman', received:Number(row?.received ?? 0),pendingNow:Number(row?.pending_now ?? 0)};
+      const reopenedRequests = Number(row?.reopened_requests ?? 0);
+      const closedRequests = Number(row?.closed_requests ?? 0);
+      return {
+        generatedAt:clock!.generated_at.toISOString(),period:{from:filters.from,to:filters.to},
+        timeZone:'America/Argentina/Tucuman',
+        received:Number(row?.received ?? 0), resolved:Number(row?.resolved ?? 0),
+        distinctResolvedRequests:Number(row?.distinct_resolved ?? 0),
+        pendingNow:Number(row?.pending_now ?? 0),inProgressNow:Number(row?.in_progress_now ?? 0),
+        unassignedNow:Number(row?.unassigned_now ?? 0),operatorLoad:{assignedNow:Number(row?.assigned_now ?? 0)},
+        reopened:Number(row?.reopened ?? 0),reopenedRequests,
+        reopenRate:closedRequests ? reopenedRequests/closedRequests : null,
+        resolutionHours:{sampleSize:Number(row?.resolved ?? 0),mean:row?.resolution_mean ?? null,
+          median:row?.resolution_median ?? null},
+        firstResponseHours:{available:false,reason:'No se registra una primera respuesta humana verificable'},
+        overdue:{available:false,reason:'SLA y calendario institucional pendientes'},
+        trend,byChannel:channels,byCategory:categories,byDepartment:departments,
+        oldestOpen:oldest,
+      };
     } catch (error) {
       await runner.rollbackTransaction(); throw error;
     } finally { await runner.release(); }
