@@ -83,10 +83,10 @@ expect(tables.map((row) => row.name)).toEqual(['request_conversations', 'chatwoo
 
 **Interfaces:** `RequestService.conversations(requestId)` GET, `.linkConversation(requestId,body)` POST withCredentials, typed response mínimo; UI separa estado local/externo, no navega a URL arbitraria ni muestra mensajes.
 
-- [ ] **Step 1 RED:** Component test con HttpTestingController: muestra lista de referencias y badge externo sin mensajes/PII, no ofrece enlace a host no configurado, operador no puede crear vínculo, admin enlaza y versión se envía; respuesta 503 indica indisponibilidad pero solicitud local sigue visible, 409 conserva formulario y propone recargar, derivación/403 borra detalle y vínculos previamente visibles.
-- [ ] **Step 2 RED:** `npm test -w apps/web` falla por UI/enlaces ausentes.
-- [ ] **Step 3 GREEN:** Sección Angular Material en detalle, vínculo manual solo admin/responsable, números positivos, estado degradado explícito; nunca insertar HTML externo ni `window.open` sin origen HTTPS Chatwoot permitido configurado, UI sin URL hasta verificarla. Invalidar respuestas HTTP tardías con `loadToken` existente al perder scope/cambiar solicitud, igual que historial.
-- [ ] **Step 4 verificar y commit:** full web, lint/build/diff check; commit `feat(web): mostrar vínculos Chatwoot sin bloquear solicitudes`.
+- [x] **Step 1 RED:** Component test con HttpTestingController: muestra lista de referencias y badge externo sin mensajes/PII, no ofrece enlace a host no configurado, operador no puede crear vínculo, admin enlaza y versión se envía; respuesta 503 indica indisponibilidad pero solicitud local sigue visible, 409 conserva formulario y propone recargar, derivación/403 borra detalle y vínculos previamente visibles.
+- [x] **Step 2 RED:** `npm test -w apps/web` falla por UI/enlaces ausentes.
+- [x] **Step 3 GREEN:** Sección Angular Material en detalle, vínculo manual solo admin/responsable, números positivos, estado degradado explícito; nunca insertar HTML externo ni `window.open` sin origen HTTPS Chatwoot permitido configurado, UI sin URL hasta verificarla. Invalidar respuestas HTTP tardías con `loadToken` existente al perder scope/cambiar solicitud, igual que historial.
+- [x] **Step 4 verificar y commit:** full web, lint/build/diff check; commit `feat(web): mostrar vínculos Chatwoot sin bloquear solicitudes`.
 
 ### Task 6: Documentar y verificar fase 4 local
 

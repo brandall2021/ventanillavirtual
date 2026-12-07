@@ -8,7 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Priority, RequestDetail, RequestEvent, RequestOptions, RequestService, RequestStatus } from './request.service';
+import { ConversationReference, Priority, RequestDetail, RequestEvent, RequestOptions, RequestService, RequestStatus } from './request.service';
 
 const OPEN: RequestStatus[] = ['RECIBIDA','PENDIENTE','EN_PROCESO','ESPERANDO_ESTUDIANTE','DERIVADA','REABIERTA'];
 
@@ -57,6 +57,39 @@ const OPEN: RequestStatus[] = ['RECIBIDA','PENDIENTE','EN_PROCESO','ESPERANDO_ES
                   </li>
                 }
               </ol>
+            </section>
+            <section class="panel" aria-labelledby="conversation-title">
+              <h2 id="conversation-title">Conversaciones vinculadas</h2>
+              <p class="hint">Referencias externas. Los mensajes y contactos no se copian aquí.</p>
+              @if (conversationsError()) {
+                <p role="alert" class="error">{{ conversationsError() }}
+                  <button mat-button type="button" (click)="cargarConversaciones()">Reintentar</button>
+                </p>
+              }
+              @if (conversations().length === 0 && !conversationsError()) { <p>No hay conversaciones vinculadas.</p> }
+              <ul class="references">
+                @for (link of conversations(); track link.id) {
+                  <li>
+                    <strong>Conversación {{ link.displayId }}</strong> · Cuenta {{ link.accountId }}
+                    <p>Estado externo: {{ link.externalStatus ?? 'Sin datos' }} ·
+                      {{ link.availability === 'available' ? 'Integración configurada' : 'Integración no configurada' }}</p>
+                    @if (link.lastExternalAt) { <small>Última actualización: {{ fecha(link.lastExternalAt) }}</small> }
+                  </li>
+                }
+              </ul>
+              @if (canManage()) {
+                <h3>Vincular conversación</h3>
+                <p class="hint">Ingresá los identificadores de la cuenta y conversación autorizadas. La verificación se hace en el servidor.</p>
+                <mat-form-field appearance="outline"><mat-label>ID de cuenta</mat-label>
+                  <input matInput type="number" min="1" step="1" [formControl]="accountId">
+                </mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>Número de conversación</mat-label>
+                  <input matInput type="number" min="1" step="1" [formControl]="displayId">
+                </mat-form-field>
+                <button mat-stroked-button type="button" (click)="vincularConversacion()"
+                  [disabled]="linking() || accountId.invalid || displayId.invalid">Vincular conversación</button>
+                @if (linkError()) { <p role="alert" class="error">{{ linkError() }}</p> }
+              }
             </section>
           </div>
           <aside class="panel actions" aria-label="Acciones sobre la solicitud">
@@ -143,6 +176,9 @@ const OPEN: RequestStatus[] = ['RECIBIDA','PENDIENTE','EN_PROCESO','ESPERANDO_ES
     dt{color:#607785}dd{margin:0;overflow-wrap:anywhere}.prewrap{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
     .timeline{border-left:2px solid #3892a0;list-style:none;margin:24px 0 0 5px;padding:0 0 0 24px}
     .timeline li{position:relative;margin-bottom:25px}.timeline li:before{content:'';position:absolute;left:-31px;top:5px;width:11px;height:11px;background:#3892a0}
+    .references{list-style:none;padding:0;margin:18px 0}.references li{border-top:1px solid #d7e2e7;padding:14px 0}
+    .references p{margin:5px 0;color:#607785}.references small{color:#607785}
+    .panel mat-form-field{display:block;width:100%}
     .time{display:block;color:#607785;font-size:.82rem;margin-bottom:5px}.timeline p{margin:6px 0}
     .actions{display:flex;flex-direction:column;align-items:stretch;gap:8px}.actions mat-form-field{width:100%}
     .actions hr{width:100%;border:0;border-top:1px solid #d7e2e7}.hint{font-size:.82rem;color:#607785;line-height:1.5}
@@ -160,6 +196,10 @@ export class RequestDetailComponent implements OnInit {
   readonly detail = signal<RequestDetail | null>(null);
   readonly events = signal<RequestEvent[]>([]);
   readonly options = signal<RequestOptions | null>(null);
+  readonly conversations = signal<ConversationReference[]>([]);
+  readonly conversationsError = signal('');
+  readonly linkError = signal('');
+  readonly linking = signal(false);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -169,6 +209,8 @@ export class RequestDetailComponent implements OnInit {
   readonly confirmStatus = signal(false);
   readonly confirmDerive = signal(false);
   readonly noteText = new FormControl('', { nonNullable:true });
+  readonly accountId = new FormControl<number | null>(null, [Validators.required, Validators.min(1)]);
+  readonly displayId = new FormControl<number | null>(null, [Validators.required, Validators.min(1)]);
   readonly statusTarget = new FormControl<RequestStatus | ''>('', { nonNullable:true });
   readonly reason = new FormControl('', { nonNullable:true, validators:Validators.maxLength(2000) });
   readonly resolution = new FormControl('', { nonNullable:true, validators:Validators.maxLength(2000) });
@@ -177,6 +219,7 @@ export class RequestDetailComponent implements OnInit {
   readonly destination = new FormControl('', { nonNullable:true });
   readonly deriveReason = new FormControl('', { nonNullable:true });
   private loadToken = 0;
+  private conversationToken = 0;
 
   ngOnInit(): void {
     this.recargar();
@@ -187,7 +230,8 @@ export class RequestDetailComponent implements OnInit {
   }
   recargar(): void {
     const marker = ++this.loadToken;
-    this.detail.set(null); this.events.set([]);
+    this.detail.set(null); this.events.set([]); this.conversations.set([]); this.conversationsError.set('');
+    this.linkError.set(''); this.linking.set(false); this.conversationToken++;
     this.loading.set(true); this.error.set(''); this.conflict.set(false); this.confirmStatus.set(false); this.confirmDerive.set(false);
     this.api.get(this.id).subscribe({
       next:(value) => {
@@ -198,6 +242,7 @@ export class RequestDetailComponent implements OnInit {
         this.statusTarget.setValue('');
         this.loading.set(false);
         this.cargarHistorial();
+        this.cargarConversaciones();
       },
       error:() => {
         if (marker !== this.loadToken) return;
@@ -212,6 +257,58 @@ export class RequestDetailComponent implements OnInit {
       next:(history) => { if (marker === this.loadToken && this.detail()) this.events.set(history.items); },
       error:() => { if (marker === this.loadToken && this.detail()) this.historyError.set('No se pudo cargar el historial.'); },
     });
+  }
+  cargarConversaciones(): void {
+    const marker = this.loadToken;
+    const conversationMarker = ++this.conversationToken;
+    this.conversationsError.set('');
+    this.api.conversations(this.id).subscribe({
+      next:(value) => {
+        if (marker === this.loadToken && conversationMarker === this.conversationToken && this.detail()) {
+          // La vista sólo usa la proyección tipada; ignora propiedades no admitidas en la respuesta.
+          this.conversations.set(value.items.map((link) => ({
+            id:link.id, requestId:link.requestId, accountId:link.accountId, displayId:link.displayId,
+            externalStatus:link.externalStatus, inboxId:link.inboxId, lastExternalAt:link.lastExternalAt,
+            createdAt:link.createdAt, availability:link.availability,
+          })));
+        }
+      },
+      error:(err: HttpErrorResponse) => {
+        if (marker !== this.loadToken || conversationMarker !== this.conversationToken || !this.detail()) return;
+        if (err.status === 403 || err.status === 401) { this.clearRestricted(); return; }
+        this.conversationsError.set('No se pudieron consultar las referencias de Chatwoot. La solicitud sigue disponible.');
+      },
+    });
+  }
+  vincularConversacion(): void {
+    const request = this.detail();
+    if (!request || !this.canManage() || this.linking() || this.accountId.invalid || this.displayId.invalid ||
+      !Number.isSafeInteger(this.accountId.value) || !Number.isSafeInteger(this.displayId.value)) return;
+    const marker = this.loadToken;
+    this.linking.set(true); this.linkError.set('');
+    this.api.linkConversation(this.id, { accountId:this.accountId.value!, displayId:this.displayId.value!,
+      version:request.version }).subscribe({
+      next:() => {
+        if (marker !== this.loadToken || !this.detail()) return;
+        this.linking.set(false);
+        this.accountId.reset(); this.displayId.reset();
+        this.cargarConversaciones();
+      },
+      error:(err: HttpErrorResponse) => {
+        if (marker !== this.loadToken || !this.detail()) return;
+        this.linking.set(false);
+        if (err.status === 403 || err.status === 401) { this.clearRestricted(); return; }
+        this.linkError.set(err.status === 503 ? 'Chatwoot no disponible. La solicitud local sigue accesible.' :
+          err.status === 409 ? 'La conversación o la solicitud cambió. Recargá y revisá los identificadores.' :
+          'No se pudo vincular la conversación.');
+      },
+    });
+  }
+  private clearRestricted(): void {
+    this.loadToken++; this.conversationToken++;
+    this.detail.set(null); this.events.set([]); this.conversations.set([]); this.options.set(null);
+    this.linking.set(false); this.linkError.set('');
+    this.error.set('Ya no tenés acceso a esta solicitud.'); this.loading.set(false);
   }
   fecha(iso: string): string {
     return new Intl.DateTimeFormat('es-AR', {dateStyle:'medium',timeStyle:'short',timeZone:'America/Argentina/Tucuman'}).format(new Date(iso));
@@ -298,7 +395,9 @@ export class RequestDetailComponent implements OnInit {
       next:(updated) => {
         this.busy.set(false); onSuccess?.();
         if (leaveAfterSuccess) {
-          this.detail.set(null); this.events.set([]);
+          this.loadToken++; this.conversationToken++;
+          this.detail.set(null); this.events.set([]); this.conversations.set([]);
+          this.linking.set(false); this.linkError.set('');
           void this.router.navigate(['/solicitudes']);
           return;
         }

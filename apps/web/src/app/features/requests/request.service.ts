@@ -22,6 +22,11 @@ export interface RequestEvent {
   toStatus: RequestStatus | null; fromDepartmentId: string | null; toDepartmentId: string | null;
   fromAssigneeId: string | null; toAssigneeId: string | null; detail: string | null; createdAt: string;
 }
+export interface ConversationReference {
+  id: string; requestId: string; accountId: number; displayId: number;
+  externalStatus: string | null; inboxId: number | null; lastExternalAt: string | null;
+  createdAt: string; availability: 'available' | 'not_configured';
+}
 export interface RequestOptions {
   departments: { id: string; name: string }[];
   categories: { id: string; name: string }[];
@@ -53,6 +58,12 @@ export class RequestService {
   }
   history(id: string) {
     return this.http.get<{ items: RequestEvent[] }>(`/api/v1/requests/${id}/history`, { withCredentials: true });
+  }
+  conversations(id: string) {
+    return this.http.get<{ items: ConversationReference[] }>(`/api/v1/requests/${id}/conversations`, { withCredentials: true });
+  }
+  linkConversation(id: string, body: { accountId: number; displayId: number; version: number }) {
+    return this.http.post<ConversationReference>(`/api/v1/requests/${id}/conversations`, body, { withCredentials: true });
   }
   options() {
     return this.http.get<RequestOptions>('/api/v1/requests/options', { withCredentials: true });

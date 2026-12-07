@@ -38,6 +38,7 @@ describe('seguimiento interno de solicitud', () => {
     http.expectOne('/api/v1/requests/options').flush({
       departments:[{id:area,name:'Departamento Alumnos'}], categories:[], operators:[{id:'op',departmentId:area,name:'Operador'}],
     });
+    http.expectOne(`/api/v1/requests/${id}/conversations`).flush({items:[]});
     fixture.detectChanges();
     return {fixture,http};
   }
@@ -125,5 +126,81 @@ describe('seguimiento interno de solicitud', () => {
     expect(fixture.componentInstance.events()).toEqual([]);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Nota privada');
     http.verify();
+  });
+
+  it('muestra referencias externas mínimas sin mensajes y no ofrece URL hacia un host desconocido', () => {
+    const {fixture,http} = load('OPERADOR');
+    fixture.componentInstance.cargarConversaciones();
+    const req = http.expectOne(`/api/v1/requests/${id}/conversations`);
+    expect(req.request.withCredentials).toBe(true);
+    req.flush({items:[{id:'link1',accountId:1,displayId:42,externalStatus:'open',availability:'available',
+      inboxId:3,lastExternalAt:null,messages:[{content:'MENSAJE_PRIVADO'}],
+      meta:{sender:{email:'privado@example.invalid'}}}]});
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    expect(view.textContent).toContain('Conversación 42');
+    expect(view.textContent).toContain('Estado externo: open');
+    expect(view.textContent).not.toContain('MENSAJE_PRIVADO');
+    expect(view.textContent).not.toContain('privado@example.invalid');
+    expect(view.querySelector('a[href*="chatwoot"]')).toBeNull();
+    expect(view.textContent).not.toContain('Vincular conversación');
+    http.verify();
+  });
+
+  it('el administrador vincula enviando versión; ante 503 conserva solicitud y ante 409 conserva formulario', () => {
+    const {fixture,http} = load('ADMIN_FACE');
+    fixture.componentInstance.accountId.setValue(1);
+    fixture.componentInstance.displayId.setValue(42);
+    fixture.componentInstance.vincularConversacion();
+    const first = http.expectOne(`/api/v1/requests/${id}/conversations`);
+    expect(first.request.method).toBe('POST');
+    expect(first.request.withCredentials).toBe(true);
+    expect(first.request.body).toEqual({accountId:1,displayId:42,version:3});
+    first.flush({}, {status:503,statusText:'Unavailable'});
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Chatwoot no disponible');
+    expect(fixture.componentInstance.detail()?.contactEmail).toBe('persona@example.invalid');
+    expect(fixture.componentInstance.displayId.value).toBe(42);
+    fixture.componentInstance.vincularConversacion();
+    const second = http.expectOne(`/api/v1/requests/${id}/conversations`);
+    second.flush({}, {status:409,statusText:'Conflict'});
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Recargá');
+    expect(fixture.componentInstance.displayId.value).toBe(42);
+    http.verify();
+  });
+
+  it('borra referencias y datos privados si se pierde alcance, incluso ante una respuesta vieja', () => {
+    const {fixture,http} = load('ADMIN_FACE');
+    fixture.componentInstance.cargarConversaciones();
+    const pending = http.expectOne(`/api/v1/requests/${id}/conversations`);
+    fixture.componentInstance.recargar();
+    http.expectOne(`/api/v1/requests/${id}`).flush({}, {status:403,statusText:'Forbidden'});
+    pending.flush({items:[{id:'link-old',accountId:1,displayId:99,availability:'available'}]});
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.detail()).toBeNull();
+    expect(fixture.componentInstance.conversations()).toEqual([]);
+    expect(view.textContent).not.toContain('persona@example.invalid');
+    expect(view.textContent).not.toContain('Conversación 99');
+    http.verify();
+  });
+
+  it('permite intentar otro vínculo al recargar después de una respuesta pendiente y descarta la anterior', () => {
+    const {fixture,http} = load('ADMIN_FACE');
+    fixture.componentInstance.accountId.setValue(1);
+    fixture.componentInstance.displayId.setValue(42);
+    fixture.componentInstance.vincularConversacion();
+    const pending = http.expectOne(`/api/v1/requests/${id}/conversations`);
+    fixture.componentInstance.recargar();
+    http.expectOne(`/api/v1/requests/${id}`).flush({...item,version:4});
+    http.expectOne(`/api/v1/requests/${id}/history`).flush({items:[]});
+    http.expectOne(`/api/v1/requests/${id}/conversations`).flush({items:[]});
+    pending.flush({}, {status:503,statusText:'Unavailable'});
+    expect(fixture.componentInstance.linking()).toBe(false);
+    fixture.componentInstance.vincularConversacion();
+    expect(http.expectOne(`/api/v1/requests/${id}/conversations`).request.body)
+      .toEqual({accountId:1,displayId:42,version:4});
+    http.verify({ignoreCancelled:true});
   });
 });
