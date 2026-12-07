@@ -57,5 +57,20 @@ describe('panel de sesión', () => {
     expect(links).toContain('/solicitudes');
     expect(links).toContain('/solicitudes/nueva');
     expect(links).not.toContain('/administracion/usuarios');
+    expect(links).not.toContain('/indicadores');
+  });
+  it('ofrece indicadores solo a administradores y responsables', () => {
+    TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const auth = TestBed.inject(AuthService);
+    const fixture = TestBed.createComponent(ShellComponent);
+    auth.currentUser.set({ id: 'r', email: 'r@example.invalid', roles: ['RESPONSABLE_AREA'] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/indicadores"]')).not.toBeNull();
+    auth.currentUser.set({ id: 'o', email: 'o@example.invalid', roles: ['OPERADOR'] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/indicadores"]')).toBeNull();
   });
 });

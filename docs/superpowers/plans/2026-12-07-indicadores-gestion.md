@@ -89,18 +89,18 @@ return `"${safe.replace(/"/g, '""')}"`;
 
 **Interfaces:** servicio GET `/api/v1/dashboard`, `/options`, `/export` con `withCredentials:true`; ruta `/indicadores` bajo Shell+authGuard, nav solo admin/responsable; componente sin bypass HTML, gráficos accesibles como tablas/tendencia SVG opcional.
 
-- [ ] **Step 1: RED**. Tests HttpTestingController: admin obtiene widgets de período, situación actual, no disponible SLA/respuesta y generatedAt; responsable lista solo áreas propias como options; operador no ve nav; cambio filtros invalida respuesta vieja, errors/retry; CSV usa mismos filtros, cookie y respuesta `Blob` con nombre local sin URL externa.
+- [x] **Step 1: RED**. Tests HttpTestingController: admin obtiene widgets de período, situación actual, no disponible SLA/respuesta y generatedAt; responsable lista solo áreas propias como options; operador no ve nav; cambio filtros invalida respuesta vieja, errors/retry; CSV usa mismos filtros, cookie y respuesta `Blob` con nombre local sin URL externa.
 ```ts
 expect(http.expectOne('/api/v1/dashboard/options').request.withCredentials).toBe(true);
 expect(fixture.nativeElement.textContent).toContain('Primera respuesta: no disponible');
 ```
-- [ ] **Step 2: Ejecutar RED** `npm test -w apps/web` → componentes inexistentes.
-- [ ] **Step 3: GREEN**. Filtros fecha/área/categoría/canal/operador; `requestId`/token para ignorar HTTP tardío; estados loading/vacío/error/retry; tarjetas con etiqueta de cohorte y situación actual, tendencias/distribuciones/oldestOpen sin PII, muestra de duración/reapertura, generatedAt con Intl TZ Tucumán. Botón CSV con misma query y control de acceso UI. Mantener paleta y foco institucional; sin rankings individuales ni datos simulados.
+- [x] **Step 2: Ejecutar RED** `npm test -w apps/web` → componentes inexistentes.
+- [x] **Step 3: GREEN**. Filtros fecha/área/categoría/canal/operador; `requestId`/token para ignorar HTTP tardío; estados loading/vacío/error/retry; tarjetas con etiqueta de cohorte y situación actual, tendencias/distribuciones/oldestOpen sin PII, muestra de duración/reapertura, generatedAt con Intl TZ Tucumán. Botón CSV con misma query y control de acceso UI. Mantener paleta y foco institucional; sin rankings individuales ni datos simulados.
 ```ts
 if (token !== this.latestRequest) return;
 this.report = response;
 ```
-- [ ] **Step 4: Verificar y commit** suite web, full `npm test`, lint/build y diff check; commit `feat(web): visualizar indicadores reales por área`.
+- [x] **Step 4: Verificar y commit** suite web, full `npm test`, lint/build y diff check; commit `feat(web): visualizar indicadores reales por área`.
 
 ### Task 5: Manuales, consistencia y verificación
 
