@@ -1,12 +1,12 @@
 import { SetMetadata } from '@nestjs/common';
 
-export type PermissionCode = 'users:read' | 'users:write' | 'departments:read' | 'departments:write' | 'roles:write' | 'teams:read' | 'teams:write' | 'categories:read' | 'categories:write' | 'requests:read' | 'requests:create' | 'requests:manage' | 'requests:work';
+export type PermissionCode = 'users:read' | 'users:write' | 'departments:read' | 'departments:write' | 'roles:write' | 'teams:read' | 'teams:write' | 'categories:read' | 'categories:write' | 'requests:read' | 'requests:create' | 'requests:manage' | 'requests:work' | 'dashboard:read' | 'dashboard:export';
 export type RoleCode = 'SUPERADMIN' | 'ADMIN_FACE' | 'RESPONSABLE_AREA' | 'OPERADOR';
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
-  SUPERADMIN: ['users:read', 'users:write', 'departments:read', 'departments:write', 'roles:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write', 'requests:read', 'requests:create', 'requests:manage', 'requests:work'],
-  ADMIN_FACE: ['users:read', 'users:write', 'departments:read', 'departments:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write', 'requests:read', 'requests:create', 'requests:manage', 'requests:work'],
-  RESPONSABLE_AREA: ['departments:read', 'teams:read', 'requests:read', 'requests:create', 'requests:manage'],
+  SUPERADMIN: ['users:read', 'users:write', 'departments:read', 'departments:write', 'roles:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write', 'requests:read', 'requests:create', 'requests:manage', 'requests:work', 'dashboard:read', 'dashboard:export'],
+  ADMIN_FACE: ['users:read', 'users:write', 'departments:read', 'departments:write', 'teams:read', 'teams:write', 'categories:read', 'categories:write', 'requests:read', 'requests:create', 'requests:manage', 'requests:work', 'dashboard:read', 'dashboard:export'],
+  RESPONSABLE_AREA: ['departments:read', 'teams:read', 'requests:read', 'requests:create', 'requests:manage', 'dashboard:read', 'dashboard:export'],
   OPERADOR: ['requests:read', 'requests:create', 'requests:work'],
 };
 

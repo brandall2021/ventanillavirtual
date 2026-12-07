@@ -26,18 +26,18 @@
 
 **Interfaces:** `DashboardQueryDto {from?,to?,departmentId?,categoryId?,channel?,assignedUserId?}`; `DashboardService.report(actorId,query)`; GET `/api/v1/dashboard`, GET `/api/v1/dashboard/options`; SessionGuard+AccessGuard `dashboard:read`; sin rutas públicas.
 
-- [ ] **Step 1: RED**. Fixture local con admin, responsable de área A, operador y solicitud de A/B; probar anon 401, operador 403, responsable dashboard B 403 y A 200, admin A/B 200, fechas inválidas/intervalo >366d 400, options responsable sin área B.
+- [x] **Step 1: RED**. Fixture local con áreas A/B vacías, admin, responsable de A y operador; probar anon 401, operador 403, responsable dashboard B 403 y A 200, options responsable sin área B y admin con A/B, fechas inválidas/intervalo >366d 400. Task2 introduce solicitudes y verifica que los conteos nunca mezclen áreas.
 ```ts
 expect((await request(server).get(`/api/v1/dashboard?departmentId=${areaB}`).set('Cookie', responsibleCookie)).status).toBe(403);
 expect((await request(server).get('/api/v1/dashboard').set('Cookie', operatorCookie)).status).toBe(403);
 ```
-- [ ] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- dashboard-access` → 404 (no hay controller).
-- [ ] **Step 3: GREEN**. Añadir permisos `dashboard:read` y `dashboard:export` a admins y responsable, no operador. DTO validado (UTC ISO `Z` y fechas de calendario válidas, UUID, canal permitido, whitelist y no parámetros desconocidos). Servicio resuelve área global vs membresía activa, prohíbe B con 403 y construye filtros SQL parametrizados con `EXISTS user_departments` para no global. `options` limita áreas y operadores elegibles en SQL y ofrece categorías activas.
+- [x] **Step 2: Ejecutar RED** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- dashboard-access` → 404 (no hay controller).
+- [x] **Step 3: GREEN**. Añadir permisos `dashboard:read` y `dashboard:export` a admins y responsable, no operador. DTO validado (UTC ISO `Z` y fechas de calendario válidas, UUID, canal permitido, whitelist y no parámetros desconocidos). Servicio resuelve área global vs membresía activa, prohíbe B con 403 y construye filtros SQL parametrizados con `EXISTS user_departments` para no global. `options` limita áreas y operadores elegibles en SQL y ofrece categorías activas.
 ```sql
 AND d.active=true AND EXISTS
   (SELECT 1 FROM user_departments ud WHERE ud.user_id=$actor AND ud.department_id=r.department_id)
 ```
-- [ ] **Step 4: Verificar y commit** prueba dirigida y suite API completa, `npm run lint && npm run build`, `git diff --check`; commit `feat(dashboard): proteger indicadores por área`.
+- [x] **Step 4: Verificar y commit** prueba dirigida y suite API completa, `npm run lint && npm run build`, `git diff --check`; commit `feat(dashboard): proteger indicadores por área`.
 
 ### Task 2: Fórmulas verificadas de período y situación actual
 
