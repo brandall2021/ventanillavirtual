@@ -39,3 +39,20 @@ export class UpdateFaqQuestionDto {
   @IsOptional() @IsBoolean()
   active?: boolean;
 }
+
+export class CreateFaqAnswerDto {
+  @IsString() @Matches(/\S/) @MaxLength(8000)
+  body!: string;
+}
+
+export class ApproveFaqAnswerDto {
+  @IsOptional() @IsString() @Matches(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/)
+  validFrom?: string;
+  @IsOptional() @IsString() @Matches(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/)
+  validUntil?: string;
+}
+
+export class PublishFaqQuestionDto {
+  @IsUUID('4')
+  answerId!: string;
+}

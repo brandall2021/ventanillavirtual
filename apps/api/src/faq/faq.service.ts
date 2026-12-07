@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { QueryFailedError, QueryRunner } from 'typeorm';
 import { DatabaseService } from '../database/database.service';
-import { CreateFaqCategoryDto, CreateFaqQuestionDto, UpdateFaqCategoryDto, UpdateFaqQuestionDto } from './faq.dto';
+import { ApproveFaqAnswerDto, CreateFaqAnswerDto, CreateFaqCategoryDto, CreateFaqQuestionDto, UpdateFaqCategoryDto, UpdateFaqQuestionDto } from './faq.dto';
 
 type CategoryRow = {
   id: string; name: string; description: string | null; display_order: number; active: boolean;
@@ -188,5 +188,160 @@ export class FaqService {
     const clean = values.map((value) => value.trim());
     if (clean.some((value) => value.length === 0)) throw new BadRequestException('Palabra clave vacía');
     return clean;
+  }
+
+  draftAnswer(actorId: string, id: string, dto: CreateFaqAnswerDto) {
+    return this.write(async (tx) => {
+      const questions: { id: string; active: boolean; category_active: boolean }[] = await tx.query(
+        `SELECT q.id,q.active,c.active AS category_active FROM faq_questions q
+         JOIN faq_categories c ON c.id=q.category_id WHERE q.id=$1 FOR UPDATE OF q`,
+        [id],
+      );
+      if (!questions[0]) throw new NotFoundException('Pregunta FAQ no encontrada');
+      if (!questions[0].active || !questions[0].category_active) {
+        throw new ConflictException('Pregunta o categoría inactiva');
+      }
+      const [row]: AnswerRow[] = await tx.query(
+        `INSERT INTO faq_answers(question_id,version,body,authored_by)
+         VALUES($1,(SELECT COALESCE(max(version),0)+1 FROM faq_answers WHERE question_id=$1),$2,$3)
+         RETURNING id,version,body,authored_by,authored_at,approved_by,approved_at,valid_from,valid_until`,
+        [id, dto.body.trim(), actorId],
+      );
+      await this.audit(tx, actorId, 'FAQ_ANSWER_DRAFTED',
+        { questionId: id, answerId: row!.id, version: row!.version });
+      return publicAnswer(row!);
+    });
+  }
+
+  approveAnswer(actorId: string, id: string, dto: ApproveFaqAnswerDto) {
+    const from = this.parseInstant(dto.validFrom);
+    const until = this.parseInstant(dto.validUntil);
+    if (from !== null && until !== null && from >= until) throw new BadRequestException('Vigencia inválida');
+    return this.write(async (tx) => {
+      const lookup: { question_id: string }[] = await tx.query(
+        'SELECT question_id FROM faq_answers WHERE id=$1', [id],
+      );
+      if (!lookup[0]) throw new NotFoundException('Versión FAQ no encontrada');
+      const questions: { id: string }[] = await tx.query(
+        'SELECT id FROM faq_questions WHERE id=$1 FOR UPDATE', [lookup[0].question_id],
+      );
+      if (!questions[0]) throw new NotFoundException('Pregunta FAQ no encontrada');
+      const answers: (AnswerRow & { question_id: string })[] = await tx.query(
+        `SELECT id,question_id,version,body,authored_by,authored_at,approved_by,approved_at,valid_from,valid_until
+         FROM faq_answers WHERE id=$1 FOR UPDATE`,
+        [id],
+      );
+      const answer = answers[0];
+      if (!answer || answer.question_id !== lookup[0].question_id) throw new ConflictException('Versión cambió');
+      if (answer.authored_by === actorId) throw new HttpException('El autor no puede aprobar su versión', 403);
+      if (answer.approved_at !== null) throw new ConflictException('Versión ya aprobada');
+      const actor: { id: string }[] = await tx.query('SELECT id FROM users WHERE id=$1 AND active=true FOR SHARE', [actorId]);
+      if (!actor[0]) throw new ConflictException('Aprobador inactivo');
+      const [updated]: [AnswerRow[], number] = await tx.query(
+        `UPDATE faq_answers SET approved_by=$2,approved_at=now(),valid_from=$3,valid_until=$4
+         WHERE id=$1 RETURNING id,version,body,authored_by,authored_at,approved_by,approved_at,valid_from,valid_until`,
+        [id, actorId, dto.validFrom ?? null, dto.validUntil ?? null],
+      );
+      await tx.query("UPDATE faq_questions SET status='APROBADA',updated_at=now() WHERE id=$1 AND status='BORRADOR'",
+        [lookup[0].question_id]);
+      await this.audit(tx, actorId, 'FAQ_ANSWER_APPROVED',
+        { questionId: lookup[0].question_id, answerId: id, version: answer.version });
+      return publicAnswer(updated[0]!);
+    });
+  }
+
+  publish(actorId: string, id: string, answerId: string) {
+    return this.write(async (tx) => {
+      const rows: (QuestionRow & { category_active: boolean })[] = await tx.query(
+        `SELECT q.id,q.category_id,q.question,q.keywords,q.status,q.publication_channel,q.active,q.published_answer_id,
+          c.active AS category_active FROM faq_questions q
+         JOIN faq_categories c ON c.id=q.category_id WHERE q.id=$1 FOR UPDATE OF q`,
+        [id],
+      );
+      const question = rows[0];
+      if (!question) throw new NotFoundException('Pregunta FAQ no encontrada');
+      if (!question.active || !question.category_active) throw new ConflictException('Pregunta o categoría inactiva');
+      const answers: { id: string; version: number }[] = await tx.query(
+        `SELECT id,version FROM faq_answers WHERE id=$1 AND question_id=$2 AND approved_at IS NOT NULL
+         AND (valid_from IS NULL OR valid_from<=transaction_timestamp())
+         AND (valid_until IS NULL OR transaction_timestamp()<valid_until) FOR SHARE`,
+        [answerId, id],
+      );
+      if (!answers[0]) throw new ConflictException('Versión no aprobada o fuera de vigencia');
+      const [updated]: [QuestionRow[], number] = await tx.query(
+        `UPDATE faq_questions SET status='PUBLICADA',published_answer_id=$2,updated_at=now()
+         WHERE id=$1 RETURNING id,category_id,question,keywords,status,publication_channel,active,published_answer_id`,
+        [id, answerId],
+      );
+      await this.audit(tx, actorId, 'FAQ_PUBLISHED',
+        { questionId: id, answerId, version: answers[0].version });
+      return publicQuestion(updated[0]!);
+    });
+  }
+
+  unpublish(actorId: string, id: string) {
+    return this.write(async (tx) => {
+      const rows: QuestionRow[] = await tx.query(
+        'SELECT id,category_id,question,keywords,status,publication_channel,active,published_answer_id FROM faq_questions WHERE id=$1 FOR UPDATE',
+        [id],
+      );
+      if (!rows[0]) throw new NotFoundException('Pregunta FAQ no encontrada');
+      if (rows[0].status !== 'PUBLICADA') throw new ConflictException('Pregunta no publicada');
+      const approved: { id: string }[] = await tx.query(
+        `SELECT id FROM faq_answers WHERE question_id=$1 AND approved_at IS NOT NULL
+         AND (valid_from IS NULL OR valid_from<=transaction_timestamp())
+         AND (valid_until IS NULL OR transaction_timestamp()<valid_until) LIMIT 1`,
+        [id],
+      );
+      const [updated]: [QuestionRow[], number] = await tx.query(
+        `UPDATE faq_questions SET status=$2,published_answer_id=NULL,updated_at=now()
+         WHERE id=$1 RETURNING id,category_id,question,keywords,status,publication_channel,active,published_answer_id`,
+        [id, approved.length ? 'APROBADA' : 'BORRADOR'],
+      );
+      await this.audit(tx, actorId, 'FAQ_UNPUBLISHED',
+        { questionId: id, answerId: rows[0].published_answer_id });
+      return publicQuestion(updated[0]!);
+    });
+  }
+
+  async published(page: number, limit: number, q: string) {
+    const term = `%${q.trim().replace(/[\\%_]/g, '\\$&')}%`;
+    const where = `q.active=true AND c.active=true AND q.status='PUBLICADA'
+      AND a.approved_at IS NOT NULL
+      AND (a.valid_from IS NULL OR a.valid_from<=transaction_timestamp())
+      AND (a.valid_until IS NULL OR transaction_timestamp()<a.valid_until)
+      AND (q.question ILIKE $1 ESCAPE '\\' OR c.name ILIKE $1 ESCAPE '\\')`;
+    const join = `FROM faq_questions q JOIN faq_categories c ON c.id=q.category_id
+      JOIN faq_answers a ON a.id=q.published_answer_id AND a.question_id=q.id`;
+    try {
+      const [count]: { count: string }[] = await this.database.connection().query(
+        `SELECT count(*)::text AS count ${join} WHERE ${where}`, [term],
+      );
+      const rows: { id: string; category: string; question: string; answer: string }[] =
+        await this.database.connection().query(
+          `SELECT q.id,c.name AS category,q.question,a.body AS answer ${join} WHERE ${where}
+           ORDER BY c.display_order,q.created_at,q.id LIMIT $2 OFFSET $3`,
+          [term, limit, (page - 1) * limit],
+        );
+      return { items: rows, total: Number(count?.count ?? 0), page, limit };
+    } catch {
+      throw new InternalServerErrorException('No fue posible consultar FAQ');
+    }
+  }
+
+  private parseInstant(value?: string): number | null {
+    if (value === undefined) return null;
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(value) ||
+        !Number.isFinite(Date.parse(value))) {
+      throw new BadRequestException('Fecha UTC inválida');
+    }
+    const date = value.slice(0, 10);
+    if (new Date(value).toISOString().slice(0, 10) !== date) throw new BadRequestException('Fecha UTC inválida');
+    return Date.parse(value);
+  }
+
+  private async audit(tx: QueryRunner, actorId: string, action: string, metadata: object) {
+    await tx.query('INSERT INTO audit_logs(actor_user_id,action,metadata) VALUES($1,$2,$3)',
+      [actorId, action, JSON.stringify(metadata)]);
   }
 }

@@ -73,14 +73,14 @@ La ocultación operativa tras desactivar una categoría se comprueba en Task 3, 
 
 **Interfaces:** `POST /faq/questions/:id/answers {body}` crea versión siguiente bajo `FOR UPDATE`; `POST /faq/answers/:id/approve {validFrom?,validUntil?}`, `POST /faq/questions/:id/publish {answerId}`, `POST /faq/questions/:id/unpublish`, todos admin con Origin; GET `/faq/published?q=&page=&limit=` autenticado `faq:read` para todos, `Cache-Control: private, no-store`, **solo** categoría/pregunta activas, status PUBLICADA, answer aprobado y vigente en `transaction_timestamp()`. Los mutadores serializan el lock de la pregunta y auditan IDs/version antes de commit.
 
-- [ ] **Step 1: RED.** Test HTTP dos admins distintos y operador: versión1 por A, A no puede aprobar (403), B aprueba con vigencia UTC, ninguna lista publicada aún; intentar publicar borrador o versión de otra pregunta→409, B publica versión1 y operador la lee; versión2 borrador no desplaza versión1; en fecha `validUntil` exacta ya no visible (para fecha fija usar reloj SQL inyectable en consulta de prueba dentro transacción o fechas relativas en el futuro/pasado, no esperar con sleep); desactivar categoría oculta; despublicar limpia vínculo; audit no contiene texto, sólo IDs. Forzar error INSERT audit en prueba con trigger transitorio para verificar rollback y no SQL ni cuerpo en logs.
+- [x] **Step 1: RED.** Test HTTP dos admins distintos y operador: versión1 por A, A no puede aprobar (403), B aprueba con vigencia UTC, ninguna lista publicada aún; intentar publicar borrador o versión de otra pregunta→409, B publica versión1 y operador la lee; versión2 borrador no desplaza versión1; en fecha `validUntil` exacta ya no visible (para fecha fija usar reloj SQL inyectable en consulta de prueba dentro transacción o fechas relativas en el futuro/pasado, no esperar con sleep); desactivar categoría oculta; despublicar limpia vínculo; audit no contiene texto, sólo IDs. Forzar error INSERT audit en prueba con trigger transitorio para verificar rollback y no SQL ni cuerpo en logs.
 ```ts
 expect((await request(server).post(`/api/v1/faq/answers/${answerId}/approve`)
   .set('Cookie', authorCookie).set('Origin', origin).send({})).status).toBe(403);
 expect((await request(server).get('/api/v1/faq/published').set('Cookie', operatorCookie)).body.items).toEqual([]);
 ```
-- [ ] **Step 2: Ejecutar RED.** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- faq-lifecycle` → 404 acciones.
-- [ ] **Step 3: GREEN.** DTOs y guards `faq:manage/approve/publish/read`; approve lee answer, bloquea pregunta, `authored_by != actorId`, valida actor activo y fecha UTC; update answer solo campos de aprobación, una sola vez; publish selecciona answer de la pregunta aprobado/vigente, categoría y pregunta activas, actualiza status/answer FK; unpublish deja APROBADA si existe respuesta aprobada vigente o BORRADOR. GET publicado JOIN explícito a respuesta y categoría, comprobación `valid_from <= transaction_timestamp() < valid_until` (extremos abiertos), proyección estricta texto plano. Cada operación transaccional con audit `{questionId,answerId,version?}`; errores 409/403/404 definidos y SQL inesperado→500 sin cause.
+- [x] **Step 2: Ejecutar RED.** `VV_TEST_DATABASE_URL=postgresql://vv_test:vv_test_local_only@127.0.0.1:5544/vv_test npm test -w apps/api -- faq-lifecycle` → 404 acciones.
+- [x] **Step 3: GREEN.** DTOs y guards `faq:manage/approve/publish/read`; approve lee answer, bloquea pregunta, `authored_by != actorId`, valida actor activo y fecha UTC; update answer solo campos de aprobación, una sola vez; publish selecciona answer de la pregunta aprobado/vigente, categoría y pregunta activas, actualiza status/answer FK; unpublish deja APROBADA si existe respuesta aprobada vigente o BORRADOR. GET publicado JOIN explícito a respuesta y categoría, comprobación `valid_from <= transaction_timestamp() < valid_until` (extremos abiertos), proyección estricta texto plano. Cada operación transaccional con audit `{questionId,answerId,version?}`; errores 409/403/404 definidos y SQL inesperado→500 sin cause.
 ```sql
 SELECT q.id,q.question,c.name AS category,a.body
 FROM faq_questions q JOIN faq_categories c ON c.id=q.category_id
@@ -90,7 +90,7 @@ WHERE q.active AND c.active AND q.status='PUBLICADA'
   AND (a.valid_from IS NULL OR a.valid_from <= transaction_timestamp())
   AND (a.valid_until IS NULL OR transaction_timestamp() < a.valid_until)
 ```
-- [ ] **Step 4: Verificar.** Tests dirigidos y full API, lint/build/diff check; commit `feat(faq): aprobar y publicar respuestas internas versionadas`.
+- [x] **Step 4: Verificar.** Tests dirigidos y full API, lint/build/diff check; commit `feat(faq): aprobar y publicar respuestas internas versionadas`.
 
 ### Task 4: Consultas y administración Angular
 
