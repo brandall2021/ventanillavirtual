@@ -10,6 +10,10 @@ export const routes: Routes = [
     children: [
       { path: 'indicadores', canActivate: [dashboardGuard],
         loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent) },
+      { path: 'conocimiento',
+        loadComponent: () => import('./features/faq/faq-published.component').then((m) => m.FaqPublishedComponent) },
+      { path: 'administracion/faq', canActivate: [adminGuard],
+        loadComponent: () => import('./features/faq/faq-admin.component').then((m) => m.FaqAdminComponent) },
       { path: 'solicitudes', loadComponent: () => import('./features/requests/requests-list.component').then((m) => m.RequestsListComponent) },
       { path: 'solicitudes/nueva', loadComponent: () => import('./features/requests/request-create.component').then((m) => m.RequestCreateComponent) },
       { path: 'solicitudes/:id', loadComponent: () => import('./features/requests/request-detail.component').then((m) => m.RequestDetailComponent) },

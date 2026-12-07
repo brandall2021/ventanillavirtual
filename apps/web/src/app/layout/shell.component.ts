@@ -24,12 +24,16 @@ import { AuthService } from '../core/auth.service';
           <a mat-button routerLink="/indicadores">Indicadores de gestión</a>
         </nav>
       }
+      <nav class="knowledge-nav" aria-label="Conocimiento interno">
+        <a mat-button routerLink="/conocimiento">Respuestas frecuentes</a>
+      </nav>
       @if (esAdmin()) {
         <nav class="admin-nav" aria-label="Administración">
           <a mat-button routerLink="/administracion/usuarios">Administrar usuarios</a>
           <a mat-button routerLink="/administracion/areas">Administrar áreas</a>
           <a mat-button routerLink="/administracion/equipos">Administrar equipos</a>
           <a mat-button routerLink="/administracion/categorias">Administrar categorías</a>
+          <a mat-button routerLink="/administracion/faq">Administrar FAQ</a>
         </nav>
       }
       <main id="contenido">
@@ -59,7 +63,7 @@ import { AuthService } from '../core/auth.service';
     .brand { display:flex; align-items:center; gap:18px; font:normal 1.25rem Georgia,serif; color:inherit; text-decoration:none; }
     .brand small { display:block; font:700 .65rem Arial,sans-serif; letter-spacing:.14em; margin-top:5px; }
     .brand-mark { display:grid; place-items:center; width:40px; height:40px; background:#163a50; color:#fff; font-size:1rem; }
-    .admin-nav,.requests-nav,.dashboard-nav { padding:12px clamp(24px,5vw,80px); background:#e8f2f4; display:flex; gap:12px; flex-wrap:wrap; }
+    .admin-nav,.requests-nav,.dashboard-nav,.knowledge-nav { padding:12px clamp(24px,5vw,80px); background:#e8f2f4; display:flex; gap:12px; flex-wrap:wrap; }
     .requests-nav{background:#163a50}.requests-nav a{color:#fff}
     main { max-width:1160px; margin:0 auto; padding:clamp(44px,8vw,90px) 24px; }
     .eyebrow, .label { text-transform:uppercase; color:#257b86; font-weight:700; letter-spacing:.12em; font-size:.72rem; }

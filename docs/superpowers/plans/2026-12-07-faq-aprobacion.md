@@ -98,13 +98,13 @@ WHERE q.active AND c.active AND q.status='PUBLICADA'
 
 **Interfaces:** `FaqService` GET admin categorías/preguntas/detalle/versiones, POST/PATCH gestión y approve/publish/unpublish, GET publicado con `withCredentials:true`. `/conocimiento` guard authGuard para todo usuario; `/administracion/faq` adminGuard; menú diferenciado por rol. Texto plano interpolado, no bypassSecurityTrustHtml, no enlaces Chatwoot.
 
-- [ ] **Step 1: RED.** Con HttpTestingController y Angular TestBed, GET publicado sólo renderiza `{question,answer,category}` y no texto malicioso HTML, estado vacío/retry; admin crea pregunta/versión, pide aprobación separada, muestra autor/aprobador/vigencia, confirma publicación, 409 conserva edición; operador no ve admin nav y GETpublished usa cookie; 401/403 limpia contenido sensible o navega login. Escribir specs antes de componentes:
+- [x] **Step 1: RED.** Con HttpTestingController y Angular TestBed, GET publicado sólo renderiza `{question,answer,category}` y no texto malicioso HTML, estado vacío/retry; admin crea pregunta/versión, pide aprobación separada, muestra autor/aprobador/vigencia, confirma publicación, 409 conserva edición; operador no ve admin nav y GETpublished usa cookie; 401/403 limpia contenido sensible o navega login. Escribir specs antes de componentes:
 ```ts
 expect(http.expectOne('/api/v1/faq/published?page=1&limit=20').request.withCredentials).toBe(true);
 expect(fixture.nativeElement.textContent).not.toContain('BORRADOR_PRIVADO');
 ```
-- [ ] **Step 2: Ejecutar RED.** `npm test -w apps/web` → módulos ausentes.
-- [ ] **Step 3: GREEN.** Componentes standalone Material reutilizan paleta institucional navy/teal; formularios validan longitudes, confirmación aprobar/publicar/retirar y zona `America/Argentina/Tucuman`; respuestas tardías no restauran contenido si cambia ruta/acceso; draft no se muestra en ruta operativa por API y proyección UI; error/empty/loading/retry. Sólo admin ve gestión y backend la protege.
+- [x] **Step 2: Ejecutar RED.** `npm test -w apps/web` → módulos ausentes.
+- [x] **Step 3: GREEN.** Componentes standalone Material reutilizan paleta institucional navy/teal; formularios validan longitudes, confirmación aprobar/publicar/retirar y zona `America/Argentina/Tucuman`; respuestas tardías no restauran contenido si cambia ruta/acceso; draft no se muestra en ruta operativa por API y proyección UI; error/empty/loading/retry. Sólo admin ve gestión y backend la protege.
 ```ts
 const version = ++this.loadToken;
 this.faq.published(this.page).subscribe(result => {
@@ -112,7 +112,7 @@ this.faq.published(this.page).subscribe(result => {
   this.items = result.items;
 });
 ```
-- [ ] **Step 4: Verificar.** Suite web/full, lint/build, diff check; commit `feat(web): gestionar y consultar FAQ interno`.
+- [x] **Step 4: Verificar.** Suite web/full, lint/build, diff check; commit `feat(web): gestionar y consultar FAQ interno`.
 
 ### Task 5: Documentación, aceptación y prueba de reversión aislada
 

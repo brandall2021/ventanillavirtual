@@ -58,6 +58,8 @@ describe('panel de sesión', () => {
     expect(links).toContain('/solicitudes/nueva');
     expect(links).not.toContain('/administracion/usuarios');
     expect(links).not.toContain('/indicadores');
+    expect(links).toContain('/conocimiento');
+    expect(links).not.toContain('/administracion/faq');
   });
   it('ofrece indicadores solo a administradores y responsables', () => {
     TestBed.configureTestingModule({
@@ -72,5 +74,8 @@ describe('panel de sesión', () => {
     auth.currentUser.set({ id: 'o', email: 'o@example.invalid', roles: ['OPERADOR'] });
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/indicadores"]')).toBeNull();
+    auth.currentUser.set({ id: 'a', email: 'a@example.invalid', roles: ['ADMIN_FACE'] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/administracion/faq"]')).not.toBeNull();
   });
 });
