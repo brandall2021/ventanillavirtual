@@ -14,8 +14,8 @@ const env = {
   VV_STAGING_DB_NAME: 'vv_staging_example',
   VV_STAGING_DB_USER: 'vv_example',
   VV_STAGING_DB_PASSWORD: 'dummy-local-only',
-  VV_STAGING_ORIGIN: 'https://vv-staging-200-58-102-223.sslip.io',
-  VV_STAGING_HOST: 'vv-staging-200-58-102-223.sslip.io',
+  VV_STAGING_ORIGIN: 'https://vvirtual.face-unt.ar',
+  VV_STAGING_HOST: 'vvirtual.face-unt.ar',
   VV_STAGING_BASIC_AUTH_USER: 'example',
   VV_STAGING_BASIC_AUTH_HASH: '$2y$12$dummy-local-hash-not-a-real-password',
 };
@@ -30,9 +30,18 @@ assert.match(config.services.api.build.dockerfile, /infra\/docker\/api\.Dockerfi
 assert.match(config.services.web.build.dockerfile, /infra\/docker\/web\.Dockerfile$/);
 for (const service of Object.values(config.services)) {
   assert.equal(service.ports, undefined);
-  assert.deepEqual(Object.keys(service.networks), ['private']);
 }
+assert.deepEqual(Object.keys(config.services.db.networks), ['private']);
+assert.deepEqual(Object.keys(config.services.api.networks), ['private']);
+assert.deepEqual(config.services.api.networks.private.aliases, ['vv-staging-api']);
+assert.deepEqual(Object.keys(config.services.web.networks).sort(), ['dokploy-network', 'private']);
 assert.equal(config.networks.private.internal, true);
+assert.equal(config.networks['dokploy-network'].external, true);
+assert.equal(config.services.web.labels['traefik.docker.network'], 'dokploy-network');
+
+// nginx debe usar el alias único y quitar el prefijo /api antes de la API.
+const nginx = readFileSync(fileURLToPath(new URL('../docker/web.nginx.conf', import.meta.url)), 'utf8');
+assert.match(nginx, /proxy_pass http:\/\/vv-staging-api:3000\/;/);
 assert.equal(config.services.db.labels, undefined);
 assert.equal(config.services.api.labels, undefined);
 assert.equal(config.services.web.labels['traefik.enable'], 'false');

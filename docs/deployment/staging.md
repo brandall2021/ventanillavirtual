@@ -1,94 +1,130 @@
-# Staging aislado — preflight y puertas de publicación
+# Staging aislado — operación y puertas de publicación
 
-Estado: **sin recursos de staging creados y sin ruta pública habilitada**. Este
-documento no autoriza producción, datos reales, credenciales institucionales
-ni conexión a Chatwoot. Versión de aplicación prevista: `ad38619` (más los
-commits de infraestructura publicados con autorización de rama).
+Estado: **staging desplegado y aislado**, con exposición pública **solo** a
+través de TLS de CA válida y BasicAuth en `/` y `/api/*`. Este documento no
+autoriza producción, datos reales, credenciales institucionales ni conexión a
+Chatwoot. El staging no elimina las puertas de producción documentadas en
+`infra/dokploy/README.md`.
 
-## Evidencia de preflight de solo lectura
+## Arquitectura desplegada
 
-- `dokploy.face-unt.ar` y
-  `vv-staging-200-58-102-223.sslip.io` resolvieron a `200.58.102.223`.
-  La interfaz de Dokploy respondió HTTPS 200 con CA válida (`curl`
-  `ssl_verify_result=0`). El hostname propuesto de staging **no** tiene aún
-  certificado válido: `curl` estricto rechazó el certificado autofirmado
-  (`ssl_verify_result=18`). No se usó `-k` ni se enviaron credenciales.
-- Dokploy devolvió ocho proyectos y 22 contenedores en consultas de
-  inventario de solo lectura; no había un proyecto o contenedor de staging
-  de Ventanilla Virtual. Hay un proyecto existente del mismo sistema que
-  aloja Chatwoot: **no modificarlo ni usar sus recursos**.
-- El repositorio `brandall2021/ventanillavirtual` es privado, rama por
-  defecto `master`; `origin/master` estaba en `ad38619`. El acceso local a
-  GitHub **no demuestra** que un proyecto nuevo de Dokploy tenga acceso de
-  lectura a este repositorio; se verificará antes de crear el Compose.
-- [Dokploy Domains para Compose][compose-domains] permite etiquetas Traefik
-  manuales o dominio administrado por UI; **no combinar ambos**. Su vista
-  «Preview Compose» sólo se puede comprobar tras crear el recurso.
-  [Isolated Deployments][isolated] agrega una red propia **a todos los
-  servicios** y conecta Traefik a ella. No significa que solo `web` esté en
-  esa red: verificar la configuración efectiva y que **solo `web` tenga
-  `traefik.enable` y routers**; `api` y `db` jamás tienen `ports` ni routers.
-  La red debe ser distinta de la de Chatwoot. Si Traefik elige la red
-  `private` interna para llegar a `web`, fijar explícitamente la red
-  correcta en su label antes de activar la ruta, según el nombre real
-  observado en el preview.
-- Dokploy advierte que sus dominios gratuitos `sslip.io` integrados
-  [solo ofrecen HTTP][dokploy-domains]. `sslip.io` [admite emisión ACME][sslip]
-  para un host individual, pero **no se verificó** que este Traefik tenga
-  resolver `letsencrypt`, HTTP-01 funcional y permita emitir para el host
-  propuesto. El certificado válido sólo puede comprobarse tras habilitar
-  la ruta con BasicAuth ya instalado; si no se obtiene, apagar la ruta
-  inmediatamente sin enviar ninguna credencial.
+- Compose: `infra/dokploy/staging.compose.yml`, servicios `db`, `api`, `web`.
+- Dokploy: proyecto `ventanillavirtual`, entorno `production`, compose
+  `vv-staging`, app `ventanillavirtual-vv-staging-qa2soh`.
+- Fuente: GitHub `brandall2021/ventanillavirtual`, rama `master`, ruta
+  `infra/dokploy/staging.compose.yml`.
+- Base: PostgreSQL 16 en `db`, volumen `vv_staging_pg`, base y usuario
+  `vv_staging`. Exclusiva del stack: no reutiliza Chatwoot ni
+  `sistemas-postgresql`.
+- Redes:
+  - `private`: red interna del compose; solo `db`, `api` y `web`.
+  - `dokploy-network`: externa; solo `web` para que Traefik la alcance.
+- La API no publica puertos ni routers. La base tampoco.
+- Dominio: `vvirtual.face-unt.ar` → `200.58.102.223`.
+- TLS: Traefik + ACME `letsencrypt`, certificado de CA válida.
+- BasicAuth: usuario `staging`, middleware `vv-staging-auth`, sobre `/` y
+  `/api/*`. La contraseña la custodia el responsable, fuera del repositorio.
 
-[compose-domains]: https://docs.dokploy.com/docs/core/docker-compose/domains
-[isolated]: https://docs.dokploy.com/docs/core/docker-compose/utilities#isolated-deployments
-[dokploy-domains]: https://docs.dokploy.com/docs/core/domains
-[sslip]: https://sslip.io/
+### Decisiones que no deben revertirse
 
-## Puertas antes de crear recursos remotos
+1. **Alias `vv-staging-api`.** En `dokploy-network` existe otro servicio `api`
+   (proyecto `face-preinscripciones`). Si `web` resuelve `api`, puede llegar al
+   contenedor equivocado y devolver `502`. Por eso la API publica el alias
+   `vv-staging-api` en `private` y nginx usa
+   `proxy_pass http://vv-staging-api:3000/`.
+2. **nginx quita el prefijo `/api`.** `/api/health` llega a la API como
+   `/health`; `/api/ready` como `/ready`.
+3. **Dominio automático de Dokploy deshabilitado.** El registro de dominio del
+   compose para `vvirtual.face-unt.ar` está desactivado para evitar un segundo
+   router sin BasicAuth. La ruta protegida proviene de las etiquetas Traefik del
+   Compose. Si se reactiva en la UI, asignar `vv-staging-auth` **antes** de
+   guardar.
+4. **Entorno de Dokploy como fuente de verdad.** En cada deploy Dokploy
+   regenera `infra/dokploy/.env` desde su entorno cifrado (`createEnvFile`). El
+   hash de BasicAuth debe estar guardado en ese entorno; editar solo el archivo
+   no sobrevive un redeploy. Dokploy escapa `$` como `\$` al escribir, así que el
+   hash bcrypt se conserva.
+5. **Hash manual.** Si se edita el `.env` a mano, usar comillas simples o
+   escapar `$` como `$$`. Verificar que el label efectivo tenga 60 caracteres y
+   empiece con `$2y$`.
 
-1. Designar un **custodio** que pueda recuperar las credenciales de la BD y
-   de BasicAuth, y aprobar dónde quedarán almacenadas dentro de Dokploy. No
-   enviarlas por chat, Git, argumentos CLI ni logs; no leer secretos de
-   servicios existentes. Confirmar la rama fuente/destino para **este**
-   push antes de subir el manifiesto; los permisos de lectura Git de un
-   proyecto nuevo se verifican allí sin reutilizar un token de Chatwoot.
-2. Crear un proyecto/entorno y Compose **nuevos**, sin dominio automático,
-   con `VV_STAGING_PUBLIC=false`. Variables exclusivas generadas al
-   provisionar: `VV_STAGING_DB_NAME`, `VV_STAGING_DB_USER`,
-   `VV_STAGING_DB_PASSWORD` (URL-safe), `VV_STAGING_HOST`,
-   `VV_STAGING_ORIGIN`, `VV_STAGING_BASIC_AUTH_USER` y
-   `VV_STAGING_BASIC_AUTH_HASH`; no configurar `CHATWOOT_*`. La contraseña
-   *en claro* de BasicAuth queda únicamente bajo custodia del responsable.
-   No registrar hashes o valores en este documento.
-3. Revisar «Preview Compose» y el despliegue **sin router**: tres servicios
-   propios, volumen de Postgres exclusivo, ninguna publicación de puerto,
-   red propia y ningún router para `api`/`db`; ninguna conexión al stack de
-   Chatwoot. Si Dokploy modifica estos supuestos, detenerse y revisar
-   manifiesto y pruebas **antes** de dar acceso. Confirmar que la imagen API
-   construida contiene seis migraciones y no las aplica al arrancar.
-4. Ejecutar migraciones manualmente sobre la BD staging recién creada;
-   comprobar seis migraciones, salud interna `/health` y `/ready`.
-   Respaldar y **ensayar restauración** en otra base privada aislada,
-   sin revertir migraciones ni tocar `vv_test`, FACE o Chatwoot. Acordar
-   ubicación, retención y custodia del respaldo antes de abrir acceso.
-5. Sólo entonces activar en una operación la ruta HTTPS/ACME y BasicAuth.
-   Verificar certificado CA con `curl` **sin `-k`**; si falla, desactivar
-   inmediatamente y no probar credenciales. Con TLS válido, comprobar
-   `401` sin BasicAuth en `/` **y** `/api/health`, redirección HTTP→HTTPS
-   sin contenido, y salud autenticada `/api/health` y `/api/ready`. No
-   aceptar exposición directa de API/Postgres. El origen de API debe
-   coincidir con `https://vv-staging-200-58-102-223.sslip.io`.
-6. Probar rutas anónimas/ACL con datos ficticios. Un primer SUPERADMIN
-   requiere autorización separada y bootstrap por stdin privado; **no
-   crear cuentas reales ni pasar claves por chat**. Registrar sólo ID de
-   despliegue propio, resultados de pruebas y responsable; no números de
-   estudiantes, secretos ni tokens.
+## Evidencia de verificación
 
-Si no se acredita acceso Git, custodia, aislamiento, restauración,
-certificado CA válido o barrera para web y `/api/*`, **mantener staging sin
-exposición**. Para sustituir `sslip.io` por un dominio institucional hay que
-pedir su autorización explícita. Rollback de exposición: deshabilitar el
-router propio; rollback de código: volver al commit conocido sin borrar el
-volumen ni revertir migraciones con datos. El staging no elimina las puertas
-de producción documentadas en `infra/dokploy/README.md`.
+Comprobaciones de solo lectura, sin `curl -k` y sin imprimir credenciales:
+
+| Comprobación | Resultado esperado | Resultado |
+| --- | --- | --- |
+| `https://vvirtual.face-unt.ar/` sin credenciales | `401` | OK |
+| `https://vvirtual.face-unt.ar/api/health` sin credenciales | `401` | OK |
+| `https://vvirtual.face-unt.ar/api/ready` sin credenciales | `401` | OK |
+| `ssl_verify_result` del dominio | `0` | OK |
+| `http://vvirtual.face-unt.ar/` | `301` → HTTPS | OK |
+| `/api/health` autenticado | `200 {"status":"ok"}` | OK |
+| `/api/ready` autenticado | `200 {"status":"ready"}` | OK |
+| `/health` y `/ready` por red interna | `200` | OK |
+| Base actual | `vv_staging` / `vv_staging` | OK |
+| Backup + restauración | restauración válida | OK |
+| Chatwoot | intacto | OK |
+
+## Puertas cumplidas
+
+- [x] Proyecto/Compose nuevos, separados de Chatwoot.
+- [x] PostgreSQL exclusivo con volumen propio; sin puertos publicados.
+- [x] `api` y `db` solo en red privada; sin routers.
+- [x] Migraciones aplicadas manualmente.
+- [x] `/health` y `/ready` verificados por red interna.
+- [x] Backup y ensayo de restauración en base privada.
+- [x] TLS de CA válida (sin `curl -k`).
+- [x] BasicAuth verificado en `/` y `/api/*` (`401` sin credenciales).
+- [x] Exposición pública únicamente a través de la ruta protegida.
+
+## Runbook
+
+### Verificar el estado
+
+```bash
+# Sin credenciales: 401
+curl -sS -o /dev/null -w '%{http_code}\n' https://vvirtual.face-unt.ar/
+curl -sS -o /dev/null -w '%{http_code}\n' https://vvirtual.face-unt.ar/api/health
+curl -sS -o /dev/null -w '%{http_code}\n' https://vvirtual.face-unt.ar/api/ready
+
+# TLS: 0
+curl -sS -o /dev/null -w '%{ssl_verify_result}\n' https://vvirtual.face-unt.ar/
+
+# Autenticado: 200 (curl pide la contraseña de forma interactiva)
+curl --fail --user staging https://vvirtual.face-unt.ar/api/health
+curl --fail --user staging https://vvirtual.face-unt.ar/api/ready
+```
+
+### Verificar la salud interna
+
+```bash
+docker exec ventanillavirtual-vv-staging-qa2soh-api-1 node -e \
+  "Promise.all(['/health','/ready'].map(p=>fetch('http://127.0.0.1:3000'+p).then(async r=>({p,status:r.status,body:await r.text()})))).then(r=>console.log(JSON.stringify(r)))"
+```
+
+### Antes de un redeploy
+
+1. Confirmar que el entorno de Dokploy tenga el hash vigente y
+   `VV_STAGING_PUBLIC=true`.
+2. Confirmar que el dominio automático siga deshabilitado o con el middleware
+   `vv-staging-auth`.
+3. Tras el deploy, repetir las comprobaciones de `401` y `200`.
+
+### Rollback de exposición
+
+Deshabilitar el router propio (o poner `VV_STAGING_PUBLIC=false` y recrear
+`web`). Rollback de código: volver a un commit conocido sin borrar el volumen ni
+revertir migraciones con datos.
+
+## Pendientes
+
+- [ ] Validar un redeploy real de Dokploy y reconfirmar `401`/`200`.
+- [ ] Definir una contraseña de BasicAuth propia del custodio y actualizarla en
+      el entorno de Dokploy.
+- [ ] Rotar la contraseña de PostgreSQL de `brandall` expuesta durante la
+      sesión; verificar antes qué servicios la usan.
+- [ ] Ratificar dominio, custodia de secretos, backup/retención y política de
+      datos antes de producción.
+- [ ] Ignorar o eliminar respaldos locales de secretos una vez validado el
+      handoff.

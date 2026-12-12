@@ -62,60 +62,59 @@ npm run build
 
 ## Estado de staging (Dokploy FACE) — handoff
 
-> Staging **aislado, sin exposición pública**. No usar datos reales ni conectar Chatwoot real.
+> Staging **desplegado y aislado**, con exposición pública **solo detrás de TLS CA válido + BasicAuth**. No usar datos reales ni conectar Chatwoot real.
 
-### Lo realizado
+### Despliegue actual
 
-- Compose de staging: `infra/dokploy/staging.compose.yml` (db + api + web, red privada, `VV_STAGING_PUBLIC=false` por defecto).
-- Check local del manifiesto: `npm run staging:check`.
-- Recurso remoto existente en Dokploy FACE (proyecto `ventanillavirtual-staging`, compose `vv-staging`), fuente GitHub `master` / `infra/dokploy/staging.compose.yml`.
-- Variables de staging cargadas en Dokploy (DB/ORIGIN/HOST/BasicAuth); credenciales rotadas en env. **No hay secretos en este repo**.
-- Fix de arranque API aplicado y publicado en `master`: `apps/api/src/chatwoot/chatwoot.module.ts` registra `ChatwootClient` con `useFactory` (evita `UnknownDependenciesException` por ctor no inyectable). Commit: `b7634bb`.
-- Deploy de staging realizado. Contenedores observados: `db` healthy, `web` up, `api` reiniciada tras corregir contraseña DB.
-- Se alineó la contraseña del usuario PostgreSQL del volumen existente con la del env (ejecutado en host Dokploy): `ALTER USER ... WITH PASSWORD ...` y reinicio de `api`.
-- Dominio público autoasignado por Dokploy (`vv-staging-...sslip.io`) fue **eliminado por API**. Confirmar en UI que no queden dominios públicos.
+- Compose: `infra/dokploy/staging.compose.yml` (servicios `db`, `api`, `web`).
+- Dokploy: proyecto `ventanillavirtual`, entorno `production`, compose `vv-staging`, app `ventanillavirtual-vv-staging-qa2soh`.
+- Fuente: GitHub `brandall2021/ventanillavirtual`, rama `master`, ruta `infra/dokploy/staging.compose.yml`.
+- Base exclusiva: PostgreSQL 16 en el servicio `db`, volumen `vv_staging_pg`, base y usuario `vv_staging`. No comparte red, volumen ni credenciales con Chatwoot ni con `sistemas-postgresql`.
+- Redes: `private` (interna, solo `db`/`api`/`web`) y `dokploy-network` (solo `web`, para que Traefik la alcance).
+- Dominio: `vvirtual.face-unt.ar` → `200.58.102.223`.
+- TLS: Traefik + ACME `letsencrypt`; certificado de CA válida (`ssl_verify_result=0`, sin `curl -k`).
+- BasicAuth: usuario `staging`, middleware `vv-staging-auth`, aplicado a `/` y `/api/*`.
+- Migraciones aplicadas; `/health` y `/ready` OK por red interna; backup + restauración ensayados.
 
-### Pendiente inmediato (Tarea 3, ejecutar en host Dokploy)
+### Puntos críticos de la configuración
 
-Ejecutar en el host donde corre el stack (los contenedores `vv-staging-*` no están en esta PC):
+- **Alias de API:** en `dokploy-network` existe otro servicio `api` (proyecto `face-preinscripciones`). Para evitar que `web` resuelva el contenedor equivocado, la API publica el alias `vv-staging-api` en la red `private` y nginx usa `proxy_pass http://vv-staging-api:3000/`. No volver a `api:3000`.
+- **Prefijo `/api`:** nginx quita el prefijo; `/api/health` llega a la API como `/health`.
+- **Dominio automático de Dokploy:** el registro `vvirtual.face-unt.ar` del compose está **deshabilitado** para evitar un segundo router sin BasicAuth. La ruta protegida sale de las etiquetas Traefik del Compose. Si se reactiva en la UI, asignarle el middleware `vv-staging-auth` antes de guardar.
+- **Entorno de Dokploy:** en cada deploy, Dokploy **regenera** `infra/dokploy/.env` desde su entorno cifrado. El hash de BasicAuth debe estar guardado en ese entorno; editar solo el `.env` no alcanza para sobrevivir un redeploy. Dokploy escapa `$` al escribir, por lo que un hash bcrypt se conserva.
+- **Hash manual:** si se edita el `.env` a mano, usar comillas simples o escapar `$` como `$$`. Verificar que el label efectivo tenga 60 caracteres y empiece con `$2y$`.
+
+### Verificación segura (sin imprimir secretos)
 
 ```bash
-# 1) (ya hecho si no se rotó de nuevo) alinear password DB del volumen con el env
-docker exec vv-staging-6qbmtl-db-1 sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -c "ALTER USER \"$POSTGRES_USER\" WITH PASSWORD '\''$POSTGRES_PASSWORD'\'';"'
-docker restart vv-staging-6qbmtl-api-1
-sleep 15
-docker ps --format "table {{.Names}}\t{{.Status}}" | grep vv-staging-6qbmtl
+# Sin credenciales: debe ser 401
+curl -sS -o /dev/null -w '%{http_code}\n' https://vvirtual.face-unt.ar/
+curl -sS -o /dev/null -w '%{http_code}\n' https://vvirtual.face-unt.ar/api/health
 
-# 2) Migraciones manuales
-docker exec -w /app vv-staging-6qbmtl-api-1 npm run migration:run -w apps/api
+# TLS: debe ser 0
+curl -sS -o /dev/null -w '%{ssl_verify_result}\n' https://vvirtual.face-unt.ar/
 
-# 3) Health/ready por red interna (desde el propio contenedor)
-docker exec vv-staging-6qbmtl-api-1 node -e "Promise.all(['/health','/ready'].map(p=>fetch('http://127.0.0.1:3000'+p).then(async r=>({p,status:r.status,body:await r.text()})))).then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exit(1)})"
-
-# 4) Backup + ensayo de restauración (DB staging aislada)
-docker exec vv-staging-6qbmtl-db-1 sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/vv_staging.dump'
-docker exec vv-staging-6qbmtl-db-1 sh -c 'createdb -U "$POSTGRES_USER" vv_staging_restore_test'
-docker exec vv-staging-6qbmtl-db-1 sh -c 'pg_restore -U "$POSTGRES_USER" -d vv_staging_restore_test --clean --if-exists --no-owner --no-privileges /tmp/vv_staging.dump'
-docker exec vv-staging-6qbmtl-db-1 sh -c "psql -U \"\$POSTGRES_USER\" -d vv_staging_restore_test -c 'SELECT 1 AS restore_ok;'"
-docker exec vv-staging-6qbmtl-db-1 sh -c 'dropdb -U "$POSTGRES_USER" vv_staging_restore_test && rm -f /tmp/vv_staging.dump'
+# Autenticado: debe ser 200 (curl pide la contraseña de forma interactiva)
+curl --fail --user staging https://vvirtual.face-unt.ar/api/health
+curl --fail --user staging https://vvirtual.face-unt.ar/api/ready
 ```
 
-Criterio de aceptación Tarea 3: `api` estable, migraciones aplicadas, `/health` y `/ready` OK por red interna, backup + restauración verificados, **sin exposición pública**.
+La contraseña de BasicAuth queda bajo custodia del responsable, **fuera del repositorio**.
 
 ## Qué falta realizar
 
 ### Staging / despliegue
 
-- [ ] Completar Tarea 3: migraciones manuales + `/health` `/ready` OK + backup/restauración verificados (comandos arriba).
-- [ ] Confirmar en Dokploy que `vv-staging` no tenga dominios públicos y que `VV_STAGING_PUBLIC=false`.
-- [ ] Tarea 4 (solo después de Tarea 3): exponer staging **únicamente** con TLS CA válido + BasicAuth verificado (web y `/api/*`), sin `curl -k`; si el certificado no valida, apagar ruta inmediatamente.
-- [ ] No desplegar en producción hasta cerrar todos los bloqueos.
+- [ ] Validar un redeploy real de Dokploy y reconfirmar `401` sin credenciales y `200` autenticado.
+- [ ] Definir una contraseña de BasicAuth propia del custodio (la actual es temporal) y actualizarla en el entorno de Dokploy.
+- [ ] Rotar la contraseña de PostgreSQL de `brandall` expuesta durante la sesión; verificar antes qué servicios la usan.
+- [ ] No desplegar en producción hasta cerrar los bloqueos de producto.
 
 ### Seguridad / operaciones (pendiente)
 
-- [ ] Rotar credenciales expuestas durante la sesión de staging (API key Dokploy FACE y contraseña SSH compartida en chat). No guardar secretos en repo/chat.
-- [ ] Guardar la contraseña de BasicAuth de staging en el gestor del custodio (`dokployb3`) y rotarla si se expuso.
-- [ ] Mantener secretos solo en gestor de secretos/Dokploy env; nunca en Git, logs ni argumentos CLI.
+- [ ] Rotar cualquier secreto expuesto en chat/logs (API key Dokploy, SSH, PostgreSQL).
+- [ ] Mantener secretos solo en Dokploy/gestor del custodio; nunca en Git, logs ni argumentos CLI.
+- [ ] Confirmar que el dominio automático de Dokploy siga deshabilitado o con BasicAuth.
 
 ### Producto / bloqueos antes de producción
 
