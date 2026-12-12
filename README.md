@@ -78,8 +78,8 @@ npm run build
 
 ### Puntos críticos de la configuración
 
-- **Alias de API:** en `dokploy-network` existe otro servicio `api` (proyecto `face-preinscripciones`). Para evitar que `web` resuelva el contenedor equivocado, la API publica el alias `vv-staging-api` en la red `private` y nginx usa `proxy_pass http://vv-staging-api:3000/`. No volver a `api:3000`.
-- **Prefijo `/api`:** nginx quita el prefijo; `/api/health` llega a la API como `/health`.
+- **Alias de API:** en `dokploy-network` existe otro servicio `api` (proyecto `face-preinscripciones`). Para evitar que `web` resuelva el contenedor equivocado, la API publica el alias `vv-staging-api` en la red `private` y nginx usa `proxy_pass http://vv-staging-api:3000`. No volver a `api:3000`.
+- **Prefijo `/api`:** las rutas versionadas conservan `/api/v1` (`/api/v1/auth/me` llega igual a la API). Solo `/api/health` y `/api/ready` pierden `/api` porque la API los expone como `/health` y `/ready`.
 - **Dominio automático de Dokploy:** el registro `vvirtual.face-unt.ar` del compose está **deshabilitado** para evitar un segundo router sin BasicAuth. La ruta protegida sale de las etiquetas Traefik del Compose. Si se reactiva en la UI, asignarle el middleware `vv-staging-auth` antes de guardar.
 - **Entorno de Dokploy:** en cada deploy, Dokploy **regenera** `infra/dokploy/.env` desde su entorno cifrado. El hash de BasicAuth debe estar guardado en ese entorno; editar solo el `.env` no alcanza para sobrevivir un redeploy. Dokploy escapa `$` al escribir, por lo que un hash bcrypt se conserva.
 - **Hash manual:** si se edita el `.env` a mano, usar comillas simples o escapar `$` como `$$`. Verificar que el label efectivo tenga 60 caracteres y empiece con `$2y$`.

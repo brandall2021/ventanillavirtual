@@ -39,9 +39,11 @@ assert.equal(config.networks.private.internal, true);
 assert.equal(config.networks['dokploy-network'].external, true);
 assert.equal(config.services.web.labels['traefik.docker.network'], 'dokploy-network');
 
-// nginx debe usar el alias único y quitar el prefijo /api antes de la API.
+// nginx debe usar el alias único, conservar /api/v1 y quitar /api solo para salud.
 const nginx = readFileSync(fileURLToPath(new URL('../docker/web.nginx.conf', import.meta.url)), 'utf8');
-assert.match(nginx, /proxy_pass http:\/\/vv-staging-api:3000\/;/);
+assert.match(nginx, /location \/api\/v1\/ \{\s*proxy_pass http:\/\/vv-staging-api:3000;/);
+assert.match(nginx, /location \/api\/ \{\s*proxy_pass http:\/\/vv-staging-api:3000\/;/);
+assert.doesNotMatch(nginx, /proxy_pass http:\/\/api:3000/);
 assert.equal(config.services.db.labels, undefined);
 assert.equal(config.services.api.labels, undefined);
 assert.equal(config.services.web.labels['traefik.enable'], 'false');

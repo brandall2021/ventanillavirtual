@@ -31,9 +31,11 @@ Chatwoot. El staging no elimina las puertas de producción documentadas en
    (proyecto `face-preinscripciones`). Si `web` resuelve `api`, puede llegar al
    contenedor equivocado y devolver `502`. Por eso la API publica el alias
    `vv-staging-api` en `private` y nginx usa
-   `proxy_pass http://vv-staging-api:3000/`.
-2. **nginx quita el prefijo `/api`.** `/api/health` llega a la API como
-   `/health`; `/api/ready` como `/ready`.
+   `proxy_pass http://vv-staging-api:3000`.
+2. **Prefijo de rutas.** `/api/v1/*` se conserva completo porque la API usa el
+   prefijo global `api/v1`. Solo `/api/health` y `/api/ready` pierden `/api`
+   porque la API los expone como `/health` y `/ready`. Un `proxy_pass` con `/`
+   final para todo `/api/` rompe el login y el resto de las rutas versionadas.
 3. **Dominio automático de Dokploy deshabilitado.** El registro de dominio del
    compose para `vvirtual.face-unt.ar` está desactivado para evitar un segundo
    router sin BasicAuth. La ruta protegida proviene de las etiquetas Traefik del
@@ -94,6 +96,9 @@ curl -sS -o /dev/null -w '%{ssl_verify_result}\n' https://vvirtual.face-unt.ar/
 # Autenticado: 200 (curl pide la contraseña de forma interactiva)
 curl --fail --user staging https://vvirtual.face-unt.ar/api/health
 curl --fail --user staging https://vvirtual.face-unt.ar/api/ready
+
+# Ruta versionada: 401 sin sesión (404 indicaría prefijo /api/v1 roto)
+curl -sS -o /dev/null -w '%{http_code}\n' --user staging https://vvirtual.face-unt.ar/api/v1/auth/me
 ```
 
 ### Verificar la salud interna

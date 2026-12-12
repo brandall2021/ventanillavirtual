@@ -49,7 +49,9 @@ son `vv_staging`, exclusivos del stack.
 En `dokploy-network` existe otro servicio `api` de otro proyecto. Si la web
 resuelve `api`, puede terminar apuntando al contenedor equivocado (`502`). Por
 eso la API publica el alias `vv-staging-api` en la red `private` y nginx usa
-`proxy_pass http://vv-staging-api:3000/`. No volver a `api:3000`.
+`proxy_pass http://vv-staging-api:3000` para `/api/v1/` (conserva el prefijo) y
+`proxy_pass http://vv-staging-api:3000/` solo para `/api/` (salud). No volver a
+`api:3000` ni quitar `/api` de las rutas versionadas.
 
 ### Variables y regeneración de `.env`
 
