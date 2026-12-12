@@ -29,7 +29,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    networks: [private]
+    networks:
+      private:
+        aliases:
+          - vv-staging-api
     restart: unless-stopped
 
   web:
@@ -37,7 +40,9 @@ services:
       context: ../..
       dockerfile: infra/docker/web.Dockerfile
     depends_on: [api]
-    networks: [private]
+    networks:
+      - private
+      - dokploy-network
     restart: unless-stopped
     labels:
       traefik.enable: "${VV_STAGING_PUBLIC:-false}"
@@ -55,10 +60,13 @@ services:
       traefik.http.routers.vv-staging-http.service: vv-staging-web
       traefik.http.middlewares.vv-staging-https-only.redirectscheme.scheme: https
       traefik.http.middlewares.vv-staging-https-only.redirectscheme.permanent: "true"
+      traefik.docker.network: dokploy-network
 
 networks:
   private:
     internal: true
+  dokploy-network:
+    external: true
 
 volumes:
   vv_staging_pg: {}
