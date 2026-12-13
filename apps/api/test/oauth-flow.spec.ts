@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OAuthFlowStore, safeReturnTo } from '../src/auth/oauth-flow.store';
@@ -33,16 +35,25 @@ describe('flujos OAuth', () => {
     const { state, codeChallenge } = await store.create('/solicitudes');
     expect(state).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(codeChallenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await store.consume(state)).toMatchObject({ returnTo: '/solicitudes' });
+    const first = await store.consume(state);
+    expect(first).toMatchObject({ returnTo: '/solicitudes' });
+    expect(typeof first.codeVerifier).toBe('string');
+    expect(first.codeVerifier).toHaveLength(43);
+    expect(createHash('sha256').update(first.codeVerifier).digest('base64url')).toBe(codeChallenge);
     await expect(store.consume(state)).rejects.toThrow();
   });
 
   it('rechaza flujos vencidos', async () => {
     const { state } = await store.create('/');
-    const { createHash } = await import('node:crypto');
     const hash = createHash('sha256').update(state).digest('hex');
     await db.connection().query("UPDATE oauth_flows SET expires_at=now()-interval '1 minute' WHERE state_hash=$1", [hash]);
     await expect(store.consume(state)).rejects.toThrow();
+  });
+
+  it('rechaza state vacío o no string sin lanzar TypeError', async () => {
+    await expect(store.consume('')).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(store.consume(undefined as unknown as string))
+      .rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('solo acepta rutas relativas como returnTo', () => {

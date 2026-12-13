@@ -16,6 +16,9 @@ export function safeReturnTo(value: unknown): string | null {
 export class OAuthFlowStore {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
 
+  /**
+   * @param returnTo Debe estar normalizado con safeReturnTo(); se guarda tal cual.
+   */
   async create(returnTo: string | null): Promise<{ state: string; codeChallenge: string }> {
     const state = randomBytes(32).toString('base64url');
     const codeVerifier = randomBytes(32).toString('base64url');
@@ -32,6 +35,8 @@ export class OAuthFlowStore {
   }
 
   async consume(state: string): Promise<{ codeVerifier: string; returnTo: string | null }> {
+    if (typeof state !== 'string' || !state) throw new UnauthorizedException('Flujo OAuth inválido');
+    // TypeORM devuelve [rows, rowCount] para UPDATE ... RETURNING.
     const [rows]: [{ code_verifier: string; return_to: string | null }[], number] =
       await this.database.connection().query(
         `UPDATE oauth_flows SET consumed_at=now()
