@@ -17,16 +17,38 @@ export interface GoogleOAuthClient {
   exchange(code: string, codeVerifier: string): Promise<GoogleIdentity>;
 }
 
+// Seam mínimo para probar el intercambio sin llamar a Google.
+export interface GoogleTokenApi {
+  getToken(options: {
+    code: string;
+    codeVerifier?: string;
+    redirect_uri?: string;
+  }): Promise<{ tokens: { id_token?: string | null } }>;
+  verifyIdToken(options: { idToken: string; audience: string }): Promise<{
+    getPayload(): {
+      sub?: string | null;
+      email?: string | null;
+      email_verified?: boolean | null;
+      hd?: string | null;
+    } | undefined;
+  }>;
+}
+
 export class GoogleOAuthClientImpl implements GoogleOAuthClient {
   readonly enabled = true;
   private readonly oauth: OAuth2Client;
+  private readonly tokenApi: GoogleTokenApi;
 
-  constructor(private readonly config: GoogleConfig) {
+  constructor(
+    private readonly config: GoogleConfig,
+    tokenApi?: GoogleTokenApi,
+  ) {
     this.oauth = new OAuth2Client({
       clientId: config.clientId,
       clientSecret: config.clientSecret,
       redirectUri: config.redirectUri,
     });
+    this.tokenApi = tokenApi ?? this.oauth;
   }
 
   authorizationUrl(input: { state: string; codeChallenge: string }): string {
@@ -42,13 +64,13 @@ export class GoogleOAuthClientImpl implements GoogleOAuthClient {
   }
 
   async exchange(code: string, codeVerifier: string): Promise<GoogleIdentity> {
-    const { tokens } = await this.oauth.getToken({
+    const { tokens } = await this.tokenApi.getToken({
       code,
       codeVerifier,
       redirect_uri: this.config.redirectUri,
     });
     if (!tokens.id_token) throw new Error('Google no devolvió ID token');
-    const ticket = await this.oauth.verifyIdToken({
+    const ticket = await this.tokenApi.verifyIdToken({
       idToken: tokens.id_token,
       audience: this.config.clientId,
     });
