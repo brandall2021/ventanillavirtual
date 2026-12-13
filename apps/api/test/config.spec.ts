@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEnv } from '../src/config/env';
+import { googleConfigFromEnv, validateEnv } from '../src/config/env';
 
 const validDb = 'postgresql://usuario:clave@database:5432/ventanilla';
 
@@ -56,6 +56,20 @@ describe('configuración de arranque', () => {
     });
   });
 
+  it('rechaza dominios inválidos y normaliza espacios y mayúsculas', () => {
+    const base = {
+      DATABASE_URL: validDb,
+      APP_ORIGIN: 'https://vvirtual.face-unt.ar',
+      GOOGLE_CLIENT_ID: 'id',
+      GOOGLE_CLIENT_SECRET: 'secreto',
+    };
+    expect(() => validateEnv({ ...base, GOOGLE_ALLOWED_DOMAIN: '-bad..example' }))
+      .toThrow('GOOGLE_ALLOWED_DOMAIN inválido');
+    expect(validateEnv({
+      ...base, GOOGLE_ALLOWED_DOMAIN: '  Face.UNT.edu.ar  ',
+    }).google?.allowedDomain).toBe('face.unt.edu.ar');
+  });
+
   it('rechaza redirect de otro origen o HTTP en producción', () => {
     const base = {
       DATABASE_URL: validDb,
@@ -66,9 +80,34 @@ describe('configuración de arranque', () => {
     };
     expect(() => validateEnv({
       ...base, NODE_ENV: 'production', GOOGLE_REDIRECT_URI: 'http://vvirtual.face-unt.ar/api/v1/auth/google/callback',
-    })).toThrow();
+    })).toThrow('GOOGLE_REDIRECT_URI debe pertenecer a APP_ORIGIN');
     expect(() => validateEnv({
       ...base, GOOGLE_REDIRECT_URI: 'https://otro.example.invalid/api/v1/auth/google/callback',
-    })).toThrow();
+    })).toThrow('GOOGLE_REDIRECT_URI debe pertenecer a APP_ORIGIN');
+  });
+
+  it('exige HTTPS para el redirect de Google en producción', () => {
+    expect(() => googleConfigFromEnv({
+      APP_ORIGIN: 'http://localhost:4200',
+      NODE_ENV: 'production',
+      GOOGLE_CLIENT_ID: 'id',
+      GOOGLE_CLIENT_SECRET: 'secreto',
+      GOOGLE_ALLOWED_DOMAIN: 'face.unt.edu.ar',
+    })).toThrow('GOOGLE_REDIRECT_URI debe ser HTTPS en producción');
+  });
+
+  it('resuelve Google sin DATABASE_URL', () => {
+    expect(googleConfigFromEnv({})).toBeNull();
+    expect(googleConfigFromEnv({
+      APP_ORIGIN: 'https://vvirtual.face-unt.ar',
+      GOOGLE_CLIENT_ID: 'id',
+      GOOGLE_CLIENT_SECRET: 'secreto',
+      GOOGLE_ALLOWED_DOMAIN: 'face.unt.edu.ar',
+    })).toEqual({
+      clientId: 'id',
+      clientSecret: 'secreto',
+      allowedDomain: 'face.unt.edu.ar',
+      redirectUri: 'https://vvirtual.face-unt.ar/api/v1/auth/google/callback',
+    });
   });
 });
