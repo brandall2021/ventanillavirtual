@@ -29,4 +29,46 @@ describe('configuración de arranque', () => {
       APP_ORIGIN: 'http://localhost:4200',
     }).exposeDocs).toBe(false);
   });
+
+  it('deshabilita Google sin variables y exige el set completo', () => {
+    const base = { DATABASE_URL: validDb, APP_ORIGIN: 'http://localhost:4200' };
+    expect(validateEnv(base).google).toBeNull();
+    expect(() => validateEnv({ ...base, GOOGLE_CLIENT_ID: 'id' })).toThrow();
+    expect(() => validateEnv({
+      ...base, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secreto',
+    })).toThrow();
+  });
+
+  it('normaliza el dominio y calcula el redirect por defecto', () => {
+    const config = validateEnv({
+      DATABASE_URL: validDb,
+      APP_ORIGIN: 'https://vvirtual.face-unt.ar',
+      NODE_ENV: 'production',
+      GOOGLE_CLIENT_ID: 'id',
+      GOOGLE_CLIENT_SECRET: 'secreto',
+      GOOGLE_ALLOWED_DOMAIN: 'Face.UNT.edu.ar',
+    }).google;
+    expect(config).toEqual({
+      clientId: 'id',
+      clientSecret: 'secreto',
+      allowedDomain: 'face.unt.edu.ar',
+      redirectUri: 'https://vvirtual.face-unt.ar/api/v1/auth/google/callback',
+    });
+  });
+
+  it('rechaza redirect de otro origen o HTTP en producción', () => {
+    const base = {
+      DATABASE_URL: validDb,
+      APP_ORIGIN: 'https://vvirtual.face-unt.ar',
+      GOOGLE_CLIENT_ID: 'id',
+      GOOGLE_CLIENT_SECRET: 'secreto',
+      GOOGLE_ALLOWED_DOMAIN: 'face.unt.edu.ar',
+    };
+    expect(() => validateEnv({
+      ...base, NODE_ENV: 'production', GOOGLE_REDIRECT_URI: 'http://vvirtual.face-unt.ar/api/v1/auth/google/callback',
+    })).toThrow();
+    expect(() => validateEnv({
+      ...base, GOOGLE_REDIRECT_URI: 'https://otro.example.invalid/api/v1/auth/google/callback',
+    })).toThrow();
+  });
 });
