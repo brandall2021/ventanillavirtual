@@ -5,7 +5,7 @@ import { DatabaseService } from '../database/database.service';
 import { AuditService } from '../audit/audit.service';
 import { RoleCode, ROLE_PERMISSIONS } from '../access/permissions';
 
-type UserRow = { id: string; email: string; password_hash: string; active: boolean };
+type UserRow = { id: string; email: string; password_hash: string | null; active: boolean };
 export type SessionUser = Pick<UserRow, 'id' | 'email'>;
 export type SessionWithRoles = SessionUser & { roles: RoleCode[] };
 
@@ -33,13 +33,18 @@ export class AuthService {
       await this.audit.record('LOGIN_FAILURE', null);
       throw new UnauthorizedException('Credenciales inválidas');
     }
+    const token = await this.createSession(user.id);
+    await this.audit.record('LOGIN_SUCCESS', user.id);
+    return { user: { id: user.id, email: user.email }, token };
+  }
+
+  async createSession(userId: string): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     await this.database.connection().query(
       "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '8 hours')",
-      [user.id, this.tokenHash(token)],
+      [userId, this.tokenHash(token)],
     );
-    await this.audit.record('LOGIN_SUCCESS', user.id);
-    return { user: { id: user.id, email: user.email }, token };
+    return token;
   }
 
   async userForToken(token: string): Promise<SessionUser> {
