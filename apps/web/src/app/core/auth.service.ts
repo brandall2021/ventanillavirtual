@@ -14,6 +14,14 @@ export class AuthService {
       .pipe(tap((user) => this.currentUser.set(user)));
   }
 
+  providers(): Observable<{ google: boolean }> {
+    return this.http.get<{ google: boolean }>('/api/v1/auth/providers');
+  }
+
+  loginWithGoogle(): void {
+    window.location.assign('/api/v1/auth/google/start');
+  }
+
   me(): Observable<SessionUser> {
     return this.http.get<SessionUser>('/api/v1/auth/me', { withCredentials: true })
       .pipe(tap((user) => this.currentUser.set(user)));

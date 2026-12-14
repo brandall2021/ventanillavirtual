@@ -5,6 +5,8 @@ import { adminGuard } from './core/admin.guard';
 import { dashboardGuard } from './core/dashboard.guard';
 
 export const routes: Routes = [
+  // La ruta más específica primero para evitar ambigüedad de prefijos.
+  { path: 'login/local', loadComponent: () => import('./features/login/local-login.component').then((m) => m.LocalLoginComponent) },
   { path: 'login', loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent) },
   { path: '', canActivate: [authGuard], loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
