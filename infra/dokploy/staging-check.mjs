@@ -52,10 +52,8 @@ assert.equal(config.services.api.labels, undefined);
 assert.equal(config.services.web.labels['traefik.enable'], 'false');
 assert.equal(config.services.web.labels['traefik.http.routers.vv-staging-secure.entrypoints'], 'websecure');
 assert.equal(config.services.web.labels['traefik.http.routers.vv-staging-secure.tls.certresolver'], 'letsencrypt');
-assert.equal(config.services.web.labels['traefik.http.routers.vv-staging-secure.middlewares'], 'vv-staging-auth');
-// Compose escapa '$' como '$$' al serializar config para que pueda reutilizarse.
-const authLabel = config.services.web.labels['traefik.http.middlewares.vv-staging-auth.basicauth.users'];
-assert.match(authLabel.replaceAll('$$', '$'), /^example:\$2y\$/);
+assert.equal(config.services.web.labels['traefik.http.routers.vv-staging-secure.middlewares'], undefined);
+assert.equal(config.services.web.labels['traefik.http.middlewares.vv-staging-auth.basicauth.users'], undefined);
 assert.equal(config.services.web.labels['traefik.http.middlewares.vv-staging-https-only.redirectscheme.scheme'], 'https');
 assert.equal(config.services.api.environment.EXPOSE_DOCS, 'false');
 assert.equal(config.services.api.environment.NODE_ENV, 'production');

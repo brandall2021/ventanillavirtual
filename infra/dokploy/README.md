@@ -11,7 +11,7 @@ Construcción desde la raíz de este repositorio: API
 prefijo). El [Compose de ejemplo](compose.example.yml) declara solo web/API y
 toma variables externas. En Dokploy el build context debe ser la raíz del
 repositorio. La API queda solo en la red privada; la web se expone únicamente
-por HTTPS/TLS con BasicAuth.
+por HTTPS/TLS. El acceso de la aplicación se controla mediante login y Google OAuth.
 
 Antes de arrancar API: backup de BD, ejecución **manual** de `migration:run` con
 la misma imagen y env, verificación de `/ready`; no ejecutar migraciones
@@ -39,7 +39,7 @@ son `vv_staging`, exclusivos del stack.
 
 - Dominio: `vvirtual.face-unt.ar` → `200.58.102.223`.
 - TLS: Traefik + ACME `letsencrypt`, certificado de CA válida.
-- BasicAuth: middleware `vv-staging-auth` sobre `/` y `/api/*`.
+- No hay BasicAuth en el dominio público; la autenticación corresponde a la aplicación.
 - El registro de dominio automático de Dokploy para este compose está
   **deshabilitado**: la ruta protegida proviene de las etiquetas Traefik del
   Compose. Si se reactiva en la UI, asignar `vv-staging-auth` antes de guardar.
