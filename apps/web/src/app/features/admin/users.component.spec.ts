@@ -57,6 +57,27 @@ describe('administración de usuarios', () => {
     http.verify();
   });
 
+  it('permite crear una cuenta sin contraseña y omite el campo', () => {
+    TestBed.inject(AuthService).currentUser.set({ id: '1', email: 'admin@example.invalid', roles: ['ADMIN_FACE'] });
+    const fixture = TestBed.createComponent(UsersComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/users?page=1&limit=20&q=').flush({ items: [], total: 0, page: 1, limit: 20 });
+    http.expectOne('/api/v1/departments?page=1&limit=50&q=&active=true')
+      .flush({ items: [], total: 0, page: 1, limit: 50 });
+    fixture.componentInstance.form.setValue({
+      email: 'google-only@example.invalid', firstName: 'G', lastName: 'Only',
+      password: '', departmentIds: [], active: true,
+    });
+    expect(fixture.componentInstance.form.valid).toBe(true);
+    fixture.componentInstance.guardar();
+    const save = http.expectOne('/api/v1/users');
+    expect(save.request.body.password).toBeUndefined();
+    save.flush({ id: 'g' });
+    http.expectOne('/api/v1/users?page=1&limit=20&q=').flush({ items: [], total: 0, page: 1, limit: 20 });
+    http.verify();
+  });
+
   it('SUPERADMIN cambia el rol con una operación separada del perfil', () => {
     TestBed.inject(AuthService).currentUser.set({ id: 's', email: 'super@example.invalid', roles: ['SUPERADMIN'] });
     const fixture = TestBed.createComponent(UsersComponent);

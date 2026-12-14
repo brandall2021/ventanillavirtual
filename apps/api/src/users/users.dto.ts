@@ -13,8 +13,8 @@ export class CreateUserDto {
   @IsString() @MinLength(1) @MaxLength(100) @Matches(/\S/)
   lastName!: string;
 
-  @IsString() @MinLength(12) @MaxLength(512)
-  password!: string;
+  @IsOptional() @IsString() @MinLength(12) @MaxLength(512)
+  password?: string;
 
   @IsOptional() @IsIn(roles)
   role?: RoleCode;

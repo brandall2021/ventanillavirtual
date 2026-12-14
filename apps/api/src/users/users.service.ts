@@ -117,10 +117,11 @@ export class UsersService {
     const id = await this.transaction(async (runner) => {
       const departmentIds = data.departmentIds ?? [];
       await this.validateDepartments(runner, departmentIds);
+      const passwordHash = data.password ? await hash(data.password) : null;
       const rows: { id: string }[] = await runner.query(
         `INSERT INTO users(email,password_hash,first_name,last_name)
          VALUES($1,$2,$3,$4) RETURNING id`,
-        [data.email.trim().toLowerCase(), await hash(data.password), data.firstName.trim(), data.lastName.trim()],
+        [data.email.trim().toLowerCase(), passwordHash, data.firstName.trim(), data.lastName.trim()],
       );
       const userId = rows[0]!.id;
       await this.insertRole(runner, userId, role);

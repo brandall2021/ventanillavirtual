@@ -53,7 +53,7 @@ export const PROVISIONING_ENABLED = new InjectionToken<boolean>('PROVISIONING_EN
           <div class="editor-heading"><h3>{{ selectedId() ? 'Editar persona' : 'Nueva cuenta' }}</h3>
             @if (selectedId() && canProvision) { <button mat-button type="button" (click)="nueva()">Nueva</button> }
           </div>
-          @if (!selectedId()) { <p class="hint">La contraseña provisional se entrega por un canal institucional seguro. No se envía por correo desde aquí.</p> }
+          @if (!selectedId()) { <p class="hint">La contraseña es opcional: sin contraseña, la persona ingresa con Google.</p> }
           <mat-form-field appearance="outline"><mat-label>Nombre</mat-label>
             <input matInput formControlName="firstName" maxlength="100" autocomplete="off" />
           </mat-form-field>
@@ -64,7 +64,7 @@ export const PROVISIONING_ENABLED = new InjectionToken<boolean>('PROVISIONING_EN
             <mat-form-field appearance="outline"><mat-label>Correo institucional</mat-label>
               <input matInput type="email" formControlName="email" maxlength="254" autocomplete="off" />
             </mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Contraseña provisional</mat-label>
+            <mat-form-field appearance="outline"><mat-label>Contraseña local (opcional)</mat-label>
               <input matInput type="password" formControlName="password" autocomplete="new-password" />
             </mat-form-field>
           } @else {
@@ -152,7 +152,7 @@ export class UsersComponent implements OnInit {
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     firstName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     lastName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(12)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^$|^.{12,}$/), Validators.maxLength(512)] }),
     departmentIds: new FormControl<string[]>([], { nonNullable: true }),
     active: new FormControl(true, { nonNullable: true }),
   });
@@ -204,7 +204,7 @@ export class UsersComponent implements OnInit {
   nueva(): void {
     this.selectedId.set(null); this.selectedEmail.set(''); this.selectedRole.set('OPERADOR');
     this.role.setValue('OPERADOR');
-    this.form.controls.password.setValidators([Validators.required, Validators.minLength(12)]);
+    this.form.controls.password.setValidators([Validators.pattern(/^$|^.{12,}$/), Validators.maxLength(512)]);
     this.form.controls.email.setValidators([Validators.required, Validators.email]);
     this.form.reset(); this.form.controls.password.updateValueAndValidity(); this.form.controls.email.updateValueAndValidity();
     this.saveError.set(''); this.success.set('');
@@ -217,13 +217,15 @@ export class UsersComponent implements OnInit {
     this.saving.set(true); this.saveError.set(''); this.success.set('');
     const value = this.form.getRawValue();
     const selectedId = this.selectedId();
+    const password = value.password;
     const operation = selectedId
       ? this.api.updateUser(selectedId, {
         firstName: value.firstName, lastName: value.lastName, active: value.active, departmentIds: value.departmentIds,
       })
       : this.api.createUser({
         email: value.email, firstName: value.firstName, lastName: value.lastName,
-        password: value.password, departmentIds: value.departmentIds,
+        ...(password ? { password } : {}),
+        departmentIds: value.departmentIds,
         ...(this.esSuperadmin() ? { role: this.role.value } : {}),
       });
     operation.subscribe({

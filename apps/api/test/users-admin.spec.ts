@@ -155,4 +155,22 @@ describe('administración de usuarios', () => {
         email: newEmail, firstName: 'Duplicado', lastName: 'Prueba', password,
       })).status).toBe(409);
   });
+
+  it('crea una cuenta Google-only sin contraseña y no la expone', async () => {
+    const googleOnly = `${prefix}google-only@example.invalid`;
+    const response = await request(app.getHttpServer()).post('/api/v1/users')
+      .set('Cookie', superCookie).set('Origin', origin).send({
+        email: googleOnly, firstName: 'G', lastName: 'Only', departmentIds: [],
+      });
+    expect(response.status).toBe(201);
+    expect(JSON.stringify(response.body)).not.toContain('password');
+    const db = createDataSource(url);
+    await db.initialize();
+    const rows: { password_hash: string | null }[] = await db.query(
+      'SELECT password_hash FROM users WHERE email=$1', [googleOnly],
+    );
+    expect(rows[0]?.password_hash).toBeNull();
+    await db.query('DELETE FROM users WHERE email=$1', [googleOnly]);
+    await db.destroy();
+  });
 });

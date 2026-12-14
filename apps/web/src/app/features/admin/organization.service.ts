@@ -11,7 +11,7 @@ export interface InternalUser {
   username: string | null; active: boolean; roles: RoleCode[]; departmentIds: string[];
 }
 export interface UserDraft {
-  email: string; firstName: string; lastName: string; password: string;
+  email: string; firstName: string; lastName: string; password?: string;
   departmentIds: string[]; role?: RoleCode;
 }
 export interface DepartmentDraft {
