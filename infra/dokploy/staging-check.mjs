@@ -6,7 +6,6 @@ import { resolve } from 'node:path';
 
 const compose = fileURLToPath(new URL('./staging.compose.yml', import.meta.url));
 const source = readFileSync(compose, 'utf8');
-assert.doesNotMatch(source, /CHATWOOT_/i);
 
 const env = {
   ...process.env,
@@ -35,6 +34,9 @@ assert.deepEqual(Object.keys(config.services.db.networks), ['private']);
 assert.deepEqual(Object.keys(config.services.api.networks).sort(), ['egress', 'private']);
 assert.deepEqual(config.services.api.networks.private.aliases, ['vv-staging-api']);
 for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_ALLOWED_DOMAIN', 'GOOGLE_REDIRECT_URI']) {
+  assert.ok(key in config.services.api.environment, `falta ${key} en api.environment`);
+}
+for (const key of ['CHATWOOT_API_BASE_URL', 'CHATWOOT_ALLOWED_HOST', 'CHATWOOT_ACCOUNT_ID', 'CHATWOOT_API_TOKEN', 'CHATWOOT_WEBHOOK_SECRET']) {
   assert.ok(key in config.services.api.environment, `falta ${key} en api.environment`);
 }
 assert.deepEqual(Object.keys(config.services.web.networks).sort(), ['dokploy-network', 'private']);
