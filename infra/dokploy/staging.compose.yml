@@ -37,6 +37,7 @@ services:
       private:
         aliases:
           - vv-staging-api
+      egress:
     restart: unless-stopped
 
   web:
@@ -67,6 +68,7 @@ services:
 networks:
   private:
     internal: true
+  egress:
   dokploy-network:
     external: true
 

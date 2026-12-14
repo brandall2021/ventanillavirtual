@@ -32,13 +32,14 @@ for (const service of Object.values(config.services)) {
   assert.equal(service.ports, undefined);
 }
 assert.deepEqual(Object.keys(config.services.db.networks), ['private']);
-assert.deepEqual(Object.keys(config.services.api.networks), ['private']);
+assert.deepEqual(Object.keys(config.services.api.networks).sort(), ['egress', 'private']);
 assert.deepEqual(config.services.api.networks.private.aliases, ['vv-staging-api']);
 for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_ALLOWED_DOMAIN', 'GOOGLE_REDIRECT_URI']) {
   assert.ok(key in config.services.api.environment, `falta ${key} en api.environment`);
 }
 assert.deepEqual(Object.keys(config.services.web.networks).sort(), ['dokploy-network', 'private']);
 assert.equal(config.networks.private.internal, true);
+assert.equal(config.networks.egress.internal, undefined);
 assert.equal(config.networks['dokploy-network'].external, true);
 assert.equal(config.services.web.labels['traefik.docker.network'], 'dokploy-network');
 
