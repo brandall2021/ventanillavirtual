@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Query, Req, Res, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Logger, Post, Query, Req, Res, UnauthorizedException, UseGuards, ValidationPipe } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { clearSessionCookie, setSessionCookie } from './auth-cookie';
 import { AuthService, SessionUser, SessionWithRoles } from './auth.service';
@@ -9,6 +9,8 @@ import { AuthenticatedRequest, SessionGuard } from './session.guard';
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(OAuthService) private readonly oauth: OAuthService,
@@ -69,7 +71,10 @@ export class AuthController {
       });
       setSessionCookie(response, token);
       response.redirect(302, returnTo);
-    } catch {
+    } catch (error) {
+      if (!(error instanceof UnauthorizedException)) {
+        this.logger.error('Falló el callback de Google', error instanceof Error ? error.stack : String(error));
+      }
       response.redirect(302, '/login?error=oauth');
     }
   }

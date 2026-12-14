@@ -79,6 +79,9 @@ describe('rutas de ingreso con Google', () => {
     expect(cookie).toContain('vv_session=');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).toContain('Path=/api/v1');
+    expect(cookie).toContain('Max-Age=28800');
+    expect(cookie).not.toContain('Secure');
     const me = await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', cookie);
     expect(me.status).toBe(200);
     expect(me.body.email).toBe(email);
