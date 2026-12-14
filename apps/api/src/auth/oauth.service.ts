@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  HttpException, HttpStatus, Inject, Injectable, ServiceUnavailableException, UnauthorizedException,
+  HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException, UnauthorizedException,
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
@@ -14,6 +14,7 @@ type UserRow = { id: string; active: boolean; google_sub: string | null };
 
 @Injectable()
 export class OAuthService {
+  private readonly logger = new Logger(OAuthService.name);
   private readonly attempts = new Map<string, { count: number; expiresAt: number }>();
 
   constructor(
@@ -56,7 +57,8 @@ export class OAuthService {
     let identity: GoogleIdentity;
     try {
       identity = await google.exchange(input.code, flow.codeVerifier);
-    } catch {
+    } catch (error) {
+      this.logger.warn(`Falló el canje del código OAuth con Google: ${resumenErrorGoogle(error)}`);
       return this.reject('token');
     }
     const email = identity.email.trim().toLowerCase();
@@ -126,4 +128,16 @@ export class OAuthService {
       expiresAt: previous?.expiresAt ?? now + 60_000,
     });
   }
+}
+
+export function resumenErrorGoogle(error: unknown): string {
+  const response = (error as {
+    response?: { data?: { error?: unknown; error_description?: unknown } };
+  })?.response?.data;
+  if (typeof response?.error === 'string') {
+    return typeof response.error_description === 'string'
+      ? `${response.error}: ${response.error_description}`
+      : response.error;
+  }
+  return error instanceof Error ? error.message : 'error desconocido';
 }
