@@ -122,8 +122,26 @@ Deshabilitar el router propio (o poner `VV_STAGING_PUBLIC=false` y recrear
 `web`). Rollback de código: volver a un commit conocido sin borrar el volumen ni
 revertir migraciones con datos.
 
+## Ingreso con Google en staging
+
+- Redirect URI autorizado en Google Cloud:
+  `https://vvirtual.face-unt.ar/api/v1/auth/google/callback`.
+- Cargar `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_ALLOWED_DOMAIN`
+  como variables del entorno de Dokploy; `GOOGLE_REDIRECT_URI` es opcional.
+- Sin esas variables Google queda deshabilitado y el SUPERADMIN conserva
+  `/login/local`; el resto de las cuentas no puede usar contraseña local.
+- BasicAuth sigue delante de `/login`, `/api/v1/auth/providers` y todo el flujo
+  OAuth. No desactivarlo para "probar" Google.
+- Antes del primer deploy con Google: garantizar un SUPERADMIN activo con
+  contraseña conocida (break-glass) y validar `{"google":true}` en
+  `/api/v1/auth/providers` con BasicAuth.
+
 ## Pendientes
 
+- [ ] Cargar credenciales Google (cliente Internal) en Dokploy y validar el flujo
+      completo con una cuenta de prueba del dominio permitido.
+- [ ] Agregar binding del flujo OAuth a cookie de navegador antes de producción
+      abierta (mitiga login CSRF).
 - [ ] Validar un redeploy real de Dokploy y reconfirmar `401`/`200`.
 - [ ] Definir una contraseña de BasicAuth propia del custodio y actualizarla en
       el entorno de Dokploy.

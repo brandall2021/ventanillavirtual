@@ -67,6 +67,13 @@ Variables requeridas (solo en Dokploy): `VV_STAGING_DB_NAME`,
 `VV_STAGING_HOST`, `VV_STAGING_BASIC_AUTH_USER`,
 `VV_STAGING_BASIC_AUTH_HASH` y `VV_STAGING_PUBLIC`.
 
+Ingreso con Google (opcional; sin variables queda deshabilitado):
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_DOMAIN` y,
+opcionalmente, `GOOGLE_REDIRECT_URI`. Si se define una de las tres primeras,
+deben estar las tres o la API no arranca (fail closed). El alta de cuentas sigue
+siendo administrativa y el login local queda sólo para el SUPERADMIN. Ver
+[`docs/deployment/google-oauth.md`](../../docs/deployment/google-oauth.md).
+
 Migraciones y bootstrap **manuales**; nunca revertir migraciones con datos ni
 crear usuarios reales para probar staging. Respaldar y ensayar restauración en
 otra base privada antes de abrir acceso. No reutilizar secretos ni redes de

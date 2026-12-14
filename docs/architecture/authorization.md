@@ -98,3 +98,25 @@ siguen sujetos a aprobación institucional.
 `GET /api/v1/faq/published` exige sesión y `faq:read`: proyecta solo preguntas activas de categorías FAQ activas con su versión **publicada, aprobada y vigente en SQL al instante de lectura**. No es una ruta pública, no expone versiones borrador, datos de autor/aprobador ni el catálogo administrativo. Las categorías FAQ son ajenas a `categories` de solicitudes y no tienen alcance por área en esta entrega.
 
 El resto de `/api/v1/faq` (categorías, preguntas, detalle con versiones y borradores) requiere `faq:manage`; aprobar requiere `faq:approve` y autor distinto, publicar requiere `faq:publish` y una versión aprobada vigente de la misma pregunta. Todas las mutaciones comprueban sesión, permiso y Origin, se ejecutan en transacción y guardan solo IDs/versión en auditoría; la UI oculta controles, pero no otorga permisos. El canal es exclusivamente `INTERNO`: no se concede publicación en Chatwoot ni hacia usuarios anónimos. Quiénes aprueban institucionalmente y las reglas de vigencia/retención requieren ratificación FACE antes de cualquier despliegue.
+
+## Identidad Google
+
+Las cuentas se crean **sólo por pre-alta administrativa**; Google autentica pero
+no registra usuarios. El primer ingreso vincula el `sub` de Google con la cuenta
+existente y ese vínculo es único: un `sub` ya asociado a otra cuenta, o un correo
+ya vinculado a otro `sub`, se rechaza y se audita sin revelar el motivo.
+
+El correo debe estar verificado (`email_verified`) y pertenecer exactamente a
+`GOOGLE_ALLOWED_DOMAIN`; si el claim `hd` está presente, también debe coincidir.
+Un usuario inactivo no obtiene sesión. Los usuarios Google-only no tienen
+contraseña local (`password_hash` nulo).
+
+El login local con correo y contraseña es **break-glass**: exige rol
+`SUPERADMIN` activo y una contraseña local vigente. El resto de las cuentas
+recibe el mismo 401 genérico, exista o no el usuario. La pantalla local vive en
+`/login/local` y no se enlaza desde `/login` cuando Google está configurado.
+
+El `state`/PKCE se guarda hasheado en base, es de un solo uso y vence a los 10
+minutos. El flujo todavía no está atado a una cookie de navegador: en un
+perímetro cerrado (BasicAuth + cliente Internal) se acepta la limitación de
+login CSRF; antes de una producción abierta debe agregarse el binding.

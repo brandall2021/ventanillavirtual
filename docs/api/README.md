@@ -54,14 +54,20 @@ Rutas implementadas (JSON y errores NestJS):
 | POST | `/api/v1/faq/questions/:id/publish` | `faq:publish` + Origin; elige versión aprobada vigente |
 | POST | `/api/v1/faq/questions/:id/unpublish` | `faq:manage` + Origin; retira la publicación |
 | GET | `/api/v1/faq/published?page=&limit=&q=` | `faq:read`: lectura interna con sesión, solo respuestas publicadas y vigentes |
+| GET | `/api/v1/auth/providers` | sin sesión: indica si el ingreso con Google está configurado |
+| GET | `/api/v1/auth/google/start?returnTo=` | inicia el flujo OAuth (302 a Google) |
+| GET | `/api/v1/auth/google/callback` | retorno de Google; crea sesión (302 al `returnTo` seguro) |
 
 La respuesta de login establece cookie HttpOnly `vv_session`, Path `/api/v1`, SameSite=Lax (Secure en producción). No existe JWT ni tokens en localStorage. `X-Request-ID` permite correlacionar solicitudes sin registrar IP/cookies/cuerpo en logs. El servicio define un máximo de 100 KiB por body HTTP. Para desarrollo, configurar `EXPOSE_DOCS=true` y consultar `/api/docs`; en producción se rechaza esa opción.
 
 `/auth/me` incluye códigos de rol vigentes; los listados requieren sesión
 administradora y devuelven `{items,total,page,limit}` (`limit` máximo 50).
 Las rutas de usuario no devuelven `password_hash`; crear exige
-`email,firstName,lastName,password` y acepta `departmentIds` y `role` según
-privilegios. PATCH modifica perfil, activo y membresías; PUT role recibe un
+`email,firstName,lastName` y un `password` **opcional** (sin contraseña la
+cuenta sólo puede ingresar con Google), y acepta `departmentIds` y `role` según
+privilegios. `POST /auth/login` local es **sólo break-glass**: exige rol
+`SUPERADMIN` activo y contraseña local; cualquier otro caso devuelve 401
+genérico. PATCH modifica perfil, activo y membresías; PUT role recibe un
 rol fijo. Código de área es estable tras crear. POST/PATCH/PUT comprueban
 Origin; 400 indica validación, 401 sesión inválida, 403 permiso insuficiente,
 404 recurso ausente y 409 conflicto o invariante (p. ej., último SUPERADMIN).

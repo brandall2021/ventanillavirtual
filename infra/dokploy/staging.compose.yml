@@ -26,6 +26,10 @@ services:
       DATABASE_URL: postgresql://${VV_STAGING_DB_USER:?}:${VV_STAGING_DB_PASSWORD:?}@db:5432/${VV_STAGING_DB_NAME:?}
       APP_ORIGIN: ${VV_STAGING_ORIGIN:?Definir HTTPS de staging}
       EXPOSE_DOCS: "false"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_ALLOWED_DOMAIN: ${GOOGLE_ALLOWED_DOMAIN:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
     depends_on:
       db:
         condition: service_healthy

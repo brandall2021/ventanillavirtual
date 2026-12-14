@@ -18,7 +18,7 @@ El código de la aplicación, los secretos y la base de datos **no** se comparte
 
 ## Requisitos
 
-- Node 20
+- Node 22
 - npm 11
 - PostgreSQL 16 exclusivo
 - Navegador moderno
@@ -36,6 +36,19 @@ npm start -w apps/web
 ```
 
 Variables de entorno: usar `.env.example` como referencia (solo nombres y valores no operativos). Configurar `DATABASE_URL` y `APP_ORIGIN` por entorno/gestor de secretos.
+
+### Acceso de usuarios
+
+El ingreso principal es **con Google** (OAuth 2.0 / OIDC) para cuentas
+institucionales dadas de alta previamente por la administración; no hay
+auto-registro. Google sólo autentica: el usuario debe existir, estar activo y
+pertenecer al dominio permitido. Las cuentas Google-only no tienen contraseña
+local (`password` es opcional al crear un usuario).
+
+Sin las variables `GOOGLE_*`, Google queda deshabilitado y sólo se puede
+ingresar con el formulario local de `/login/local`, restringido a un
+`SUPERADMIN` activo con contraseña (break-glass). Configuración, alta de
+personas y rollback: [docs/deployment/google-oauth.md](docs/deployment/google-oauth.md).
 
 ### Primer SUPERADMIN (bootstrap manual)
 
