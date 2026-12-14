@@ -81,7 +81,8 @@ export class OAuthService {
       if (user.google_sub && user.google_sub !== identity.sub) return this.reject('sub_mismatch', user.id);
       if (!user.google_sub) {
         try {
-          const rows: { id: string }[] = await this.database.connection().query(
+          // TypeORM devuelve [rows, rowCount] para UPDATE ... RETURNING.
+          const [rows]: [{ id: string }[], number] = await this.database.connection().query(
             'UPDATE users SET google_sub=$2 WHERE id=$1 AND google_sub IS NULL RETURNING id',
             [user.id, identity.sub],
           );
