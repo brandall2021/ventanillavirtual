@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { ChatwootClient, ChatwootUnavailableError, ChatwootUnverifiableError } from '../src/chatwoot/chatwoot.client';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 
 const url = process.env.VV_TEST_DATABASE_URL;
 if (!url || new URL(url).hostname !== '127.0.0.1' || new URL(url).pathname !== '/vv_test') {
@@ -65,12 +66,7 @@ describe('vínculos de referencia Chatwoot con ACL local', () => {
     app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
     await app.init();
     for (const [index, email] of emails.entries()) {
-      const result = await request(app.getHttpServer()).post('/api/v1/auth/login')
-        .set('Origin', origin).send({ email, password });
-      expect(result.status).toBe(201);
-      const cookie: unknown = result.headers['set-cookie'];
-      cookies[['admin', 'areaA', 'areaB', 'operator'][index]!] =
-        Array.isArray(cookie) ? cookie[0] as string : String(cookie);
+      cookies[['admin', 'areaA', 'areaB', 'operator'][index]!] = await sessionCookie(url, email);
     }
     for (const area of [areaA, areaB]) {
       const result = await request(app.getHttpServer()).post('/api/v1/requests')

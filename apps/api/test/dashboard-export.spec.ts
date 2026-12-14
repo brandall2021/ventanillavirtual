@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 
 const url = process.env.VV_TEST_DATABASE_URL;
 if (!url || new URL(url).hostname !== '127.0.0.1' || new URL(url).pathname !== '/vv_test') {
@@ -49,11 +50,7 @@ describe('exportación agregada con ACL, privacidad y auditoría durable', () =>
     app=(await Test.createTestingModule({imports:[AppModule]}).compile()).createNestApplication();
     app.setGlobalPrefix('api/v1',{exclude:['health','ready']});await app.init();
     for (const email of emails) {
-      const login=await request(app.getHttpServer()).post('/api/v1/auth/login')
-        .set('Origin',origin).send({email,password:'clave-ficticia-local'});
-      expect(login.status).toBe(201);
-      const cookie:unknown=login.headers['set-cookie'];
-      cookies.push(Array.isArray(cookie)?cookie[0] as string:String(cookie));
+      cookies.push(await sessionCookie(url, email));
     }
   });
   afterAll(async () => {

@@ -33,6 +33,15 @@ export class AuthService {
       await this.audit.record('LOGIN_FAILURE', null);
       throw new UnauthorizedException('Credenciales inválidas');
     }
+    const superRows: { id: string }[] = await this.database.connection().query(
+      `SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id=ur.role_id
+       WHERE ur.user_id=$1 AND r.code='SUPERADMIN' LIMIT 1`,
+      [user.id],
+    );
+    if (!superRows[0]) {
+      await this.audit.record('LOGIN_FAILURE', null);
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
     const token = await this.createSession(user.id);
     await this.audit.record('LOGIN_SUCCESS', user.id);
     return { user: { id: user.id, email: user.email }, token };

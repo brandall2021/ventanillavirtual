@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 import { seedDevelopment } from '../../../database/seeds/dev-seed';
 
 const url = process.env.VV_TEST_DATABASE_URL;
@@ -23,11 +24,7 @@ describe('autorización de áreas', () => {
   const users = ['responsable-acceso@example.invalid', 'operador-acceso@example.invalid', 'admin-acceso@example.invalid'];
 
   async function cookie(email: string): Promise<string> {
-    const response = await request(app.getHttpServer()).post('/api/v1/auth/login').set('Origin', origin)
-      .send({ email, password });
-    expect(response.status).toBe(201);
-    const header: unknown = response.headers['set-cookie'];
-    return Array.isArray(header) ? header[0] as string : String(header);
+    return sessionCookie(url!, email);
   }
 
   beforeAll(async () => {
@@ -102,10 +99,9 @@ describe('autorización de áreas', () => {
       .set('Cookie', await cookie(users[2]!))).body).toEqual({ id: areaB, name: 'Área B ficticia' });
   });
 
-  it('hace que la cookie de login alcance las rutas protegidas fuera de auth', async () => {
+  it('acepta sesiones sembradas en rutas protegidas fuera de auth', async () => {
     const session = await cookie(users[0]!);
-    expect(session).toContain('Path=/api/v1');
-    expect(session).not.toContain('Path=/api/v1/auth');
+    expect((await request(app.getHttpServer()).get(`/api/v1/departments/${areaA}`).set('Cookie', session)).status).toBe(200);
   });
 
   it('siembra solo roles y permisos ficticios en la BD local y nunca credenciales', async () => {

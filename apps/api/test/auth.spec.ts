@@ -23,11 +23,16 @@ describe('sesiones de operadores', () => {
     await db.initialize();
     await db.runMigrations();
     await db.query('DELETE FROM users WHERE email = $1', [email]);
+    await db.query("INSERT INTO roles(code) VALUES('SUPERADMIN') ON CONFLICT(code) DO NOTHING");
     const rows: { id: string }[] = await db.query(
       'INSERT INTO users (email,password_hash) VALUES ($1,$2) RETURNING id',
       [email, await hash(password)],
     );
     userId = rows[0]!.id;
+    await db.query(
+      "INSERT INTO user_roles(user_id,role_id) SELECT $1,id FROM roles WHERE code='SUPERADMIN'",
+      [userId],
+    );
     await db.destroy();
     process.env.DATABASE_URL = url;
     process.env.APP_ORIGIN = origin;
@@ -41,10 +46,36 @@ describe('sesiones de operadores', () => {
     await app?.close();
     const db = createDataSource(url);
     await db.initialize();
-    await db.query('DELETE FROM users WHERE id = $1', [userId]);
+    await db.query('DELETE FROM users WHERE email = ANY($1)', [[
+      email, 'operador-no-super@example.invalid', 'google-only@example.invalid',
+    ]]);
     await db.destroy();
     delete process.env.DATABASE_URL;
     delete process.env.APP_ORIGIN;
+  });
+
+  it('rechaza el login local de usuarios sin rol SUPERADMIN', async () => {
+    const db = createDataSource(url);
+    await db.initialize();
+    await db.query('DELETE FROM users WHERE email=$1', ['operador-no-super@example.invalid']);
+    await db.query('INSERT INTO users(email,password_hash) VALUES($1,$2)', [
+      'operador-no-super@example.invalid', await hash(password),
+    ]);
+    await db.destroy();
+    const response = await request(app.getHttpServer()).post('/api/v1/auth/login')
+      .set('Origin', origin).send({ email: 'operador-no-super@example.invalid', password });
+    expect(response.status).toBe(401);
+  });
+
+  it('rechaza el login local de cuentas sin contraseña', async () => {
+    const db = createDataSource(url);
+    await db.initialize();
+    await db.query('DELETE FROM users WHERE email=$1', ['google-only@example.invalid']);
+    await db.query("INSERT INTO users(email,password_hash) VALUES('google-only@example.invalid',NULL)");
+    await db.destroy();
+    const response = await request(app.getHttpServer()).post('/api/v1/auth/login')
+      .set('Origin', origin).send({ email: 'google-only@example.invalid', password });
+    expect(response.status).toBe(401);
   });
 
   it('rechaza contraseña incorrecta sin revelar si el usuario existe', async () => {
@@ -62,6 +93,8 @@ describe('sesiones de operadores', () => {
     const cookie = Array.isArray(cookieHeader) ? (cookieHeader[0] as string) : String(cookieHeader);
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).toContain('Path=/api/v1');
+    expect(cookie).not.toContain('Path=/api/v1/auth');
     expect((await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', cookie)).body.email).toBe(email);
     expect((await request(app.getHttpServer()).post('/api/v1/auth/logout').set('Cookie', cookie).set('Origin', origin)).status).toBe(201);
     expect((await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', cookie)).status).toBe(401);

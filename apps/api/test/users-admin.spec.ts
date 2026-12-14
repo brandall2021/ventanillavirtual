@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 
 const url = process.env.VV_TEST_DATABASE_URL;
 if (!url || new URL(url).hostname !== '127.0.0.1' || new URL(url).pathname !== '/vv_test') {
@@ -57,7 +58,7 @@ describe('administración de usuarios', () => {
     const login = async (email: string) => request(app.getHttpServer()).post('/api/v1/auth/login')
       .set('Origin', origin).send({ email, password });
     superCookie = cookie(await login(existing[0]!));
-    adminCookie = cookie(await login(existing[1]!));
+    adminCookie = await sessionCookie(url, existing[1]!);
   });
   afterAll(async () => {
     await app?.close();
@@ -116,9 +117,7 @@ describe('administración de usuarios', () => {
   });
 
   it('revoca sesiones al desactivar un usuario y devuelve roles en me', async () => {
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login')
-      .set('Origin', origin).send({ email: newEmail, password });
-    const userCookie = cookie(login);
+    const userCookie = await sessionCookie(url, newEmail);
     const me = await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', userCookie);
     expect(me.body.roles).toEqual(['RESPONSABLE_AREA']);
     const patch = await request(app.getHttpServer()).patch(`/api/v1/users/${createdId}`)

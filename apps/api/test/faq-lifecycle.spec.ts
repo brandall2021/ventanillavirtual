@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 
 const url = process.env.VV_TEST_DATABASE_URL;
 if (!url || new URL(url).hostname !== '127.0.0.1' || new URL(url).pathname !== '/vv_test') {
@@ -51,11 +52,7 @@ describe('versiones y publicación FAQ interna', () => {
     app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
     await app.init();
     for (const [i, email] of emails.entries()) {
-      const res = await request(app.getHttpServer()).post('/api/v1/auth/login').set('Origin', origin)
-        .send({ email, password });
-      expect(res.status).toBe(201);
-      const cookie: unknown = res.headers['set-cookie'];
-      cookies[['author', 'approver', 'reader'][i]!] = Array.isArray(cookie) ? cookie[0] as string : String(cookie);
+      cookies[['author', 'approver', 'reader'][i]!] = await sessionCookie(url, email);
     }
   });
 

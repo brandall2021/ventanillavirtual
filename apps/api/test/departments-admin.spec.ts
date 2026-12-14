@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 
 const url = process.env.VV_TEST_DATABASE_URL;
 if (!url || new URL(url).hostname !== '127.0.0.1' || new URL(url).pathname !== '/vv_test') {
@@ -44,15 +45,8 @@ describe('administración de áreas', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
     await app.init();
-    async function login(value: string): Promise<string> {
-      const res = await request(app.getHttpServer()).post('/api/v1/auth/login')
-        .set('Origin', origin).send({ email: value, password });
-      expect(res.status).toBe(201);
-      const header: unknown = res.headers['set-cookie'];
-      return Array.isArray(header) ? header[0] as string : String(header);
-    }
-    adminCookie = await login(email);
-    memberCookie = await login(memberEmail);
+    adminCookie = await sessionCookie(url, email);
+    memberCookie = await sessionCookie(url, memberEmail);
   });
 
   afterAll(async () => {

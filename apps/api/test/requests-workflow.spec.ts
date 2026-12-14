@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { createDataSource } from '../src/database/data-source';
+import { sessionCookie } from './session.helper';
 
 const url = process.env.VV_TEST_DATABASE_URL;
 if (!url || new URL(url).hostname !== '127.0.0.1' || new URL(url).pathname !== '/vv_test') {
@@ -45,11 +46,7 @@ describe('historial transaccional y flujo administrativo', () => {
     app = (await Test.createTestingModule({ imports: [AppModule] }).compile()).createNestApplication();
     app.setGlobalPrefix('api/v1', { exclude: ['health','ready'] }); await app.init();
     for (const email of emails.slice(0, 5)) {
-      const login = await request(app.getHttpServer()).post('/api/v1/auth/login')
-        .set('Origin', origin).send({ email, password: 'clave-local' });
-      expect(login.status).toBe(201);
-      const header: unknown = login.headers['set-cookie'];
-      cookies.push(Array.isArray(header) ? header[0] as string : String(header));
+      cookies.push(await sessionCookie(url, email));
     }
     const created = await request(app.getHttpServer()).post('/api/v1/requests')
       .set('Cookie', cookies[0]!).set('Origin', origin)
